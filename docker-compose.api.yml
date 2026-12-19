@@ -1,6 +1,6 @@
 # =============================================================================
-# Combination 2: FlowUI + go-flowAPI (Linux Containers)
-# FlowUI connects only to go-flowAPI; go-flowAPI connects to an external DB.
+# Combination 2: FlowUI + FlowAPI (Linux Containers)
+# FlowUI connects only to FlowAPI; FlowAPI connects to an external DB.
 #
 # Usage:
 #   docker compose -f docker-compose.api.yml up -d --build
@@ -9,7 +9,7 @@
 services:
   go-flow-api:
     build:
-      context: ../go-flowAPI
+      context: ../FlowAPI
       dockerfile: Dockerfile
       additional_contexts:
         go-flow: ../go-flow

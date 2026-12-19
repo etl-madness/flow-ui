@@ -1,6 +1,6 @@
 # =============================================================================
 # FlowUI Docker Compose (Project Directory Context)
-# Connects strictly to go-flowAPI using the interactive user's login credentials.
+# Connects strictly to FlowAPI using the interactive user's login credentials.
 #
 # Usage (from FlowUI/ folder):
 #   docker compose up -d --build

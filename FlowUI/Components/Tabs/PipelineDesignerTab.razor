@@ -71,14 +71,14 @@
                     @RenderDbSelector("🎛 Options", Studio.OptionsList, IsOptionsArtifact, "#10b981", EffectiveOptionsId, "-- Select DB Options --", OnSelectOptionsFromDbAsync, EditSelectedOptionsFromDbAsync, "190px")
 
                     <button type="button" class="btn btn-sm" @onclick="Studio.RefreshHealthAndArtifactsAsync"
-                            title="Refresh Pipelines, Configs, and Options from go-flowAPI">
+                            title="Refresh Pipelines, Configs, and Options from FlowAPI">
                         🔄 Refresh API
                     </button>
 
                     <button type="button" class="btn btn-sm"
                             disabled="@(!CanModifyCanvas)"
                             @onclick="() => Studio.OpenUploadModal(Studio.CurrentDraft.ArtifactType)"
-                            title="Select a local Pipeline, Config, or Options .xml file and upload via go-flowAPI">
+                            title="Select a local Pipeline, Config, or Options .xml file and upload via FlowAPI">
                         📂 Upload File...
                     </button>
                 </div>
@@ -120,7 +120,7 @@
                         <button type="button" class="btn btn-sm btn-primary"
                                 disabled="@(!CanSaveArtifact)"
                                 @onclick="() => Studio.SaveCurrentArtifactAsync()"
-                                title="Save active artifact to database and go-flowAPI">
+                                title="Save active artifact to database and FlowAPI">
                             💾 Save @Studio.CurrentDraft.ArtifactType.ToUpperInvariant()@(Studio.CurrentDraft.IsDirty ? " *" : "")
                         </button>
 
@@ -143,7 +143,7 @@
                         <button type="button" class="btn btn-sm btn-danger"
                                 disabled="@(!Auth.CurrentPermissions.CanDelete)"
                                 @onclick="PromptDeleteSelectedArtifact"
-                                title="Delete current artifact from database and go-flowAPI">
+                                title="Delete current artifact from database and FlowAPI">
                             🗑 Delete
                         </button>
                     }
@@ -152,14 +152,14 @@
                         <button type="button" class="btn btn-sm btn-danger"
                                 disabled="@(!Studio.CanEditCurrentTemplateDraft())"
                                 @onclick="PromptDeleteCurrentTemplate"
-                                title="Delete current template from go-flowAPI">
+                                title="Delete current template from FlowAPI">
                             🗑 Delete
                         </button>
                     }
 
                     @if (!IsOptionsArtifact)
                     {
-                        <button type="button" class="btn btn-sm" @onclick="ValidateCurrentPipelineAsync" title="Validate XML against go-flowAPI /api/v1/validate">
+                        <button type="button" class="btn btn-sm" @onclick="ValidateCurrentPipelineAsync" title="Validate XML against FlowAPI /api/v1/validate">
                             ✔ Validate
                         </button>
                     }
@@ -251,7 +251,7 @@
                            placeholder="Secure Key (optional)"
                            value="@Studio.SessionSecureKey"
                            @onchange="e => Studio.SetSessionSecureKey(e.Value?.ToString())"
-                           title="AES-256-GCM Secure Key (leave blank to use go-flowAPI server FLOW_SECURE_KEY)" />
+                           title="AES-256-GCM Secure Key (leave blank to use FlowAPI server FLOW_SECURE_KEY)" />
                 }
             </div>
             <div class="section-badge">
@@ -759,7 +759,7 @@
             title: $"Delete {typeUpper} Artifact",
             categoryBadge: typeUpper,
             itemName: $"{Studio.CurrentDraft.Name} (#{id})",
-            message: $"Are you sure you want to permanently delete {type.ToLowerInvariant()} '{Studio.CurrentDraft.Name}' (#{id}) from the database and go-flowAPI? Choose Continue to delete or Cancel to keep it.",
+            message: $"Are you sure you want to permanently delete {type.ToLowerInvariant()} '{Studio.CurrentDraft.Name}' (#{id}) from the database and FlowAPI? Choose Continue to delete or Cancel to keep it.",
             onConfirmAsync: DeleteSelectedArtifactAsync);
     }
 

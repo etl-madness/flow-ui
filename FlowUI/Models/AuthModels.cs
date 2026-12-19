@@ -5,15 +5,39 @@ namespace FlowUI.Models;
 /// </summary>
 public abstract class PermissionFlagsBase
 {
-    public bool CanCreate { get; set; }
+    public bool CanCreate
+    {
+        get; set;
+    }
     public bool CanRead { get; set; } = true;
-    public bool CanUpdate { get; set; }
-    public bool CanDelete { get; set; }
-    public bool CanExecute { get; set; }
-    public bool IsAdmin { get; set; }
-    public bool CanWriteTemplates { get; set; }
-    public bool CanViewAllTemplates { get; set; }
-    public bool CanManageAllTemplates { get; set; }
+    public bool CanUpdate
+    {
+        get; set;
+    }
+    public bool CanDelete
+    {
+        get; set;
+    }
+    public bool CanExecute
+    {
+        get; set;
+    }
+    public bool IsAdmin
+    {
+        get; set;
+    }
+    public bool CanWriteTemplates
+    {
+        get; set;
+    }
+    public bool CanViewAllTemplates
+    {
+        get; set;
+    }
+    public bool CanManageAllTemplates
+    {
+        get; set;
+    }
 }
 
 /// <summary>
@@ -99,7 +123,10 @@ public sealed class AuthRequest
 {
     public string Username { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
-    public string? DomainOrTenant { get; set; }
+    public string? DomainOrTenant
+    {
+        get; set;
+    }
     public Dictionary<string, string> Metadata { get; set; } = new();
 }
 
@@ -108,9 +135,18 @@ public sealed class AuthRequest
 /// </summary>
 public sealed class AuthResult
 {
-    public bool Succeeded { get; set; }
-    public AppUser? User { get; set; }
-    public string? ErrorMessage { get; set; }
+    public bool Succeeded
+    {
+        get; set;
+    }
+    public AppUser? User
+    {
+        get; set;
+    }
+    public string? ErrorMessage
+    {
+        get; set;
+    }
     public string ProviderName { get; set; } = string.Empty;
 
     public static AuthResult Success(AppUser user, string providerName) => new()
@@ -129,7 +165,7 @@ public sealed class AuthResult
 }
 
 /// <summary>
-/// Response payload returned by go-flowAPI POST /api/v1/auth/login and POST /api/v1/auth/sso-exchange.
+/// Response payload returned by FlowAPI POST /api/v1/auth/login and POST /api/v1/auth/sso-exchange.
 /// </summary>
 public sealed class ApiAuthTokenResponseDto
 {
@@ -138,11 +174,17 @@ public sealed class ApiAuthTokenResponseDto
     [System.Text.Json.Serialization.JsonPropertyName("token_type")]
     public string TokenType { get; set; } = "Bearer";
     [System.Text.Json.Serialization.JsonPropertyName("expires_at")]
-    public DateTime? ExpiresAt { get; set; }
+    public DateTime? ExpiresAt
+    {
+        get; set;
+    }
     [System.Text.Json.Serialization.JsonPropertyName("authenticated_as")]
     public string AuthenticatedAs { get; set; } = string.Empty;
     public string Permission { get; set; } = string.Empty;
-    public List<string>? Groups { get; set; }
+    public List<string>? Groups
+    {
+        get; set;
+    }
     [System.Text.Json.Serialization.JsonPropertyName("auth_source")]
     public string AuthSource { get; set; } = string.Empty;
 }

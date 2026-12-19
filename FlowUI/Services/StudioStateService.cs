@@ -10,7 +10,7 @@ namespace FlowUI.Services;
 /// Scoped UI state coordinator for Flow Builder Studio.
 /// Manages the active pipeline draft, node tree operations, API artifact cache,
 /// active modals, theme selection, and in-memory session telemetry.
-/// All artifact retrieval, validation, execution, and persistence go strictly through go-flowAPI.
+/// All artifact retrieval, validation, execution, and persistence go strictly through FlowAPI.
 /// </summary>
 public sealed partial class StudioStateService
 {
@@ -812,7 +812,7 @@ public sealed partial class StudioStateService
             {
                 if (!string.Equals(format, "openssl", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new InvalidOperationException($"Format '{format}' requires go-flowAPI online connectivity.");
+                    throw new InvalidOperationException($"Format '{format}' requires FlowAPI online connectivity.");
                 }
                 var sigBytes = _crypto.SignOpenSslLocal(Encoding.UTF8.GetBytes(xmlPayload), privateKeyPem, passphrase);
                 resp = new CryptoSignResponse
@@ -1094,7 +1094,7 @@ public sealed partial class StudioStateService
             }
             else
             {
-                ShowBanner($"Could not find {normType} record #{id} via go-flowAPI.", "warning");
+                ShowBanner($"Could not find {normType} record #{id} via FlowAPI.", "warning");
             }
         }
         catch (UnauthorizedAccessException uaEx)
@@ -1236,7 +1236,7 @@ public sealed partial class StudioStateService
             }
 
             sw.Stop();
-            ShowBanner($"Loaded {normType.ToUpperInvariant()} '{full.Name}' (#{full.Id}) from go-flowAPI for editing.", "info");
+            ShowBanner($"Loaded {normType.ToUpperInvariant()} '{full.Name}' (#{full.Id}) from FlowAPI for editing.", "info");
             NotifyStateChanged();
 
             await LogEventAsync("DESIGNER", "LOAD_ARTIFACT", normType, full.Name, "SUCCESS", sw.ElapsedMilliseconds, null,
@@ -1290,7 +1290,7 @@ public sealed partial class StudioStateService
                 ? CurrentDraft.SignedEnvelopeContent
                 : GeneratedXml;
 
-            // If Encrypted is requested and we have a session secure key, we can either let go-flowAPI encrypt it
+            // If Encrypted is requested and we have a session secure key, we can either let FlowAPI encrypt it
             // with secure_key or pass secure_key in UpsertArtifactAsync.
             var saved = await _api.UpsertArtifactAsync(
                 normType,
@@ -1321,7 +1321,7 @@ public sealed partial class StudioStateService
 
             sw.Stop();
 
-            ShowBanner($"Saved {normType.ToUpperInvariant()} '{CurrentDraft.Name}' (ID #{CurrentDraft.ApiArtifactId ?? saved.Id}) via go-flowAPI.", "success");
+            ShowBanner($"Saved {normType.ToUpperInvariant()} '{CurrentDraft.Name}' (ID #{CurrentDraft.ApiArtifactId ?? saved.Id}) via FlowAPI.", "success");
             NotifyStateChanged();
 
             await LogEventAsync("DESIGNER", "SAVE_ARTIFACT", normType, CurrentDraft.Name, "SUCCESS", sw.ElapsedMilliseconds, null,
@@ -1397,7 +1397,7 @@ public sealed partial class StudioStateService
             }
 
             sw.Stop();
-            ShowBanner($"Uploaded local {normType.ToUpperInvariant()} '{saved.Name}' (ID #{saved.Id}) via go-flowAPI.", "success");
+            ShowBanner($"Uploaded local {normType.ToUpperInvariant()} '{saved.Name}' (ID #{saved.Id}) via FlowAPI.", "success");
             NotifyStateChanged();
 
             await LogEventAsync("DESIGNER", "UPLOAD_ARTIFACT", normType, saved.Name, "SUCCESS", sw.ElapsedMilliseconds, null,
@@ -1538,7 +1538,7 @@ public sealed partial class StudioStateService
                     CurrentDraft.ApiArtifactId = null;
                 }
                 await RefreshHealthAndArtifactsAsync();
-                ShowBanner($"Deleted {normType.ToUpperInvariant()} '{artifact.Name}' via go-flowAPI.", "info");
+                ShowBanner($"Deleted {normType.ToUpperInvariant()} '{artifact.Name}' via FlowAPI.", "info");
                 NotifyStateChanged();
                 await LogEventAsync("DESIGNER", "DELETE_ARTIFACT", normType, artifact.Name, "SUCCESS", sw.ElapsedMilliseconds, null);
             }
