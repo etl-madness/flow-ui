@@ -5,7 +5,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <div style="display:flex; gap:8px;">
             <button type="button" class="btn @(_subTab == "runs" ? "btn-primary" : "")" @onclick='() => SwitchSubTabAsync("runs")'>
-                📊 Pipeline Runs &amp; Step Events (go-flowAPI)
+                📊 Pipeline Runs &amp; Step Events (FlowAPI)
             </button>
             <button type="button" class="btn @(_subTab == "ui_events" ? "btn-primary" : "")" @onclick='() => SwitchSubTabAsync("ui_events")'>
                 🖥 UI Session Activity Events
@@ -210,7 +210,7 @@
     {
         <div class="panel" style="border:1px solid var(--border); border-radius:8px; height:calc(100vh - 155px);">
             <div class="panel-header">
-                <span>Backend go-flowAPI Audit Trail (<code>/api/v1/audit</code> — @_apiAuditLogs.Count rows)</span>
+                <span>Backend FlowAPI Audit Trail (<code>/api/v1/audit</code> — @_apiAuditLogs.Count rows)</span>
             </div>
             <div class="panel-body" style="padding:0;">
                 <table class="data-table" style="margin-top:0;">
@@ -304,7 +304,7 @@
         }
         catch (Exception ex)
         {
-            Studio.ShowBanner($"Could not fetch pipeline runs from go-flowAPI: {ex.Message}", "warning");
+            Studio.ShowBanner($"Could not fetch pipeline runs from FlowAPI: {ex.Message}", "warning");
         }
     }
 

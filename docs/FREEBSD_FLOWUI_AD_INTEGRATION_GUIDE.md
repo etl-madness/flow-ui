@@ -21,7 +21,7 @@ Testing was performed on FreeBSD 15.x (`amd64`).
    - On FreeBSD, the `flow-ui` package publishes as a framework-dependent `.NET 10` application and requires the FreeBSD `dotnet` package.
    - `FlowUI` uses a 100% pure-C# LDAPv3 client (`Novell.Directory.Ldap.NETStandard`), so no native `libldap` or `openldap26-client` package is required for `FlowUI` itself.
    ```sh
-   sudo pkg install dotnet
+   sudo pkg install dotnet krb5
    ```
 3. **Verify `/etc/krb5.conf` and DNS/network reachability** to `DC1.EXAMPLE.com` (TCP `389` for LDAP, or `636` for LDAPS) as configured in Section 2 of `FREEBSD_API_AD_INTEGRATION_GUIDE.md`.
 
@@ -29,7 +29,7 @@ Testing was performed on FreeBSD 15.x (`amd64`).
 
 ## 2. Configure `FlowAPI` for Windows / AD Authentication
 
-When users sign in to `FlowUI` with Active Directory credentials (`WindowsCredentials` or `Windows`), `FlowUI` validates the user's AD password directly against `DC1.EXAMPLE.com` via LDAP and forwards the verified Windows identity and group memberships to `FlowAPI`.
+When users sign in to `FlowUI` with Active Directory credentials (`WindowsCredentials` or `Windows`), `FlowUI` sends the login or SSO assertion to `FlowAPI`. `FlowAPI` performs the authoritative AD password and account checks and nested AD group resolution.
 
 No shared proxy secret is required. Optionally, configure `FLOW_AUTO_HOST_ALLOWED_HOSTS` if remote Docker hosts or Kubernetes clusters with rotating IPs call `FlowAPI` using `__AUTO_HOST__`:
 ```dotenv
@@ -37,12 +37,12 @@ No shared proxy secret is required. Optionally, configure `FLOW_AUTO_HOST_ALLOWE
 # FLOW_AUTO_HOST_ALLOWED_HOSTS="172.16.0.0/12,flowui.k8s.EXAMPLE.com,*.k8s.EXAMPLE.com"
 ```
 
-Then restart `go_flow_api`:
+Then restart `flow_api`:
 ```sh
-sudo service go_flow_api restart
+sudo service flow_api restart
 ```
 
-> **Note:** `FlowUI` does **not** need `AD_USER`, `AD_PASSWORD`, `KRB5CCNAME`, or `KRB5_KTNAME` — Kerberos SQL Server authentication is handled exclusively by `FlowAPI`. See [`ENVIRONMENT_VARIABLES.md`](../ENVIRONMENT_VARIABLES.md) for the full variable breakdown.
+> **Note:** For normal `WindowsCredentials` login, `FlowUI` does **not** need `AD_USER`, `AD_PASSWORD`, `KRB5CCNAME`, or `KRB5_KTNAME`. Kerberos SQL Server authentication and GSSAPI LDAP service tickets are handled exclusively by `FlowAPI`. `KRB5_KTNAME` is required only when Browser Negotiate SSO is enabled, and it points to the UI's separate `HTTP/flowui...` keytab. See [`ENVIRONMENT_VARIABLES.md`](../ENVIRONMENT_VARIABLES.md) for the full variable breakdown.
 
 ---
 
@@ -117,9 +117,10 @@ AD_REALM="EXAMPLE.COM"
 AD_LDAP_BASE_DN="DC=EXAMPLE,DC=com"
 # AD_LDAP_PORT="389"   # Set to 636 for LDAPS
 
-# Optional: Kestrel HTTPS certificate (if binding https:// in ASPNETCORE_URLS)
-# ASPNETCORE_Kestrel__Certificates__Default__Path="/usr/local/etc/flow-ui/flow-ui.pfx"
-# ASPNETCORE_Kestrel__Certificates__Default__Password="ChangeMe!"
+# Required only for Browser Negotiate SSO (FLOW_UI_AUTH_MODE=Windows):
+# FLOW_UI_SSO_KEY_ID="ui1-2026"
+# FLOW_UI_SSO_PRIVATE_KEY_FILE="/usr/local/etc/flow-ui/sso-private.pem"
+
 ```
 
 > **Security Note (`Windows` vs `WindowsCredentials` on Multi-User FreeBSD Servers):**
@@ -161,7 +162,7 @@ curl -I http://localhost:5185
 tail -f /var/log/flow-ui/flow-ui.log
 
 # Confirm FlowAPI is also running and healthy
-sudo service go_flow_api status
+sudo service flow_api status
 curl -s http://localhost:5180/api/v1/health
 ```
 
@@ -172,21 +173,90 @@ curl -s http://localhost:5180/api/v1/health
 To let domain-joined Windows browsers sign in passwordlessly as **each user's own AD account** (e.g. `EXAMPLE\USER1`, `EXAMPLE\USER2`) via HTTP Negotiate (Kerberos/SPNEGO) — instead of typing passwords or using a static `FLOW_WINDOWS_USER`:
 
 1. **Register an HTTP Service Principal Name (SPN) in Active Directory** on your `SVC_FLOW_UI` service account and export its keytab:
+
+   Create the keytab on a Windows AD administration workstation with `ktpass`. An HTTP SPN must be mapped to the service account explicitly; MIT `ktutil addent -password -p HTTP/... -f` is not a supported substitute for `ktpass` in this scenario and may return `Client not found in Kerberos database`.
+
+   First register the SPN:
+
    ```powershell
-   # On a domain-joined Windows AD admin workstation:
    setspn -S HTTP/flowui.EXAMPLE.com EXAMPLE\SVC_FLOW_UI
+   ```
+
+   Then export the keytab:
+
+   ```powershell
    ktpass /out flow-ui.keytab /princ HTTP/flowui.EXAMPLE.com@EXAMPLE.COM /mapuser EXAMPLE\SVC_FLOW_UI /pass "YourServicePassword" /crypto AES256-SHA1 /ptype KRB5_NT_PRINCIPAL
    ```
+
+   Or, if you prefer to generate the keytab interactively with `ktutil` on FreeBSD.
+   
+     ```text
+     addent -password -p HTTP/flowui.example.com@EXAMPLE.COM -k 1 -f
+     (enter password for SVC_FLOW_UI@EXAMPLE.COM)
+     addent -password -p HTTP/flowui.example.com@EXAMPLE.COM -k 1 -e rc4-hmac
+     (enter password for SVC_FLOW_UI@EXAMPLE.COM)
+     wkt ./flow-ui.keytab
+     quit
+     ```
+
+   If `ktpass` is not recognized on a Windows client, do not rely on the RSAT client package to provide it: client installations may include `setspn` but omit `ktpass`. Run `ktpass` from a domain-joined Windows Server host with Active Directory Domain Services tools installed, or ask a Windows AD administrator to generate `flow-ui.keytab` and transfer it securely to the FreeBSD host.
+
+   Verify that the SPN is registered on the expected account:
+
+   ```powershell
+   setspn -L EXAMPLE\SVC_FLOW_UI
+   ```
+
+   The output should contain `HTTP/flowui.EXAMPLE.com`.
 2. **Install the keytab** (`0640`, readable by `flowui`) and enable `FLOW_UI_NEGOTIATE_SSO="true"` in `/usr/local/etc/flow-ui/flow-ui.env`:
+
    ```sh
    sudo install -o root -g flowui -m 0640 ./flow-ui.keytab /usr/local/etc/flow-ui/flow-ui.keytab
    ```
+
+   Add to `/usr/local/etc/flow-ui/flow-ui.env`:
+
    ```dotenv
    FLOW_UI_NEGOTIATE_SSO="true"
    KRB5_CONFIG="/etc/krb5.conf"
    KRB5_KTNAME="/usr/local/etc/flow-ui/flow-ui.keytab"
    ```
-3. **Access FlowUI via its FQDN** (`http://flowui.EXAMPLE.com:5185` or `https://flowui.EXAMPLE.com`, added to Windows *Local Intranet* sites in Edge/Chrome) and click **🪟 Browser Windows SSO** on the Login screen. FlowUI challenges the browser at `/auth/negotiate`, normalizes `user@EXAMPLE.COM` → `EXAMPLE\user`, and signs the user in with their own AD identity.
+
+3. **Generate and install the UI-to-API SSO assertion keypair.** Run `FlowAPI -gen-sso-keys` on a trusted host:
+
+   ```sh
+   /opt/flow-api/bin/FlowAPI -gen-sso-keys
+   ```
+
+   Store the generated private key on `flowui` and the generated public key on `flowapi`. Use files rather than inline secret values for the service environment:
+
+   ```sh
+   sudo install -o root -g flowui -m 0640 ./sso-private.pem /usr/local/etc/flow-ui/sso-private.pem
+   rm -f ./sso-private.pem
+
+   sudo install -d -o root -g flowapi -m 0750 /usr/local/etc/flow-api/tls
+   sudo install -o root -g flowapi -m 0640 ./sso-public.pem /usr/local/etc/flow-api/tls/sso-public.pem
+   rm -f ./sso-public.pem
+   ```
+
+   ```dotenv
+   # /usr/local/etc/flow-ui/flow-ui.env
+   FLOW_UI_SSO_KEY_ID="ui1-2026"
+   FLOW_UI_SSO_PRIVATE_KEY_FILE="/usr/local/etc/flow-ui/sso-private.pem"
+   ```
+
+   ```dotenv
+   # /usr/local/etc/flow-api/flow-api.env
+   FLOW_UI_SSO_PUBLIC_KEY_FILE="/usr/local/etc/flow-api/tls/sso-public.pem"
+   ```
+
+   Restart both services after configuring the keypair.
+
+   The keypair is separate from the HTTP keytab. The HTTP keytab allows FlowUI to accept the browser's Kerberos/SPNEGO ticket; the ECDSA keypair signs the short-lived assertion sent from FlowUI to `/api/v1/auth/sso-exchange`.
+
+   > **Keytab and ticket renewal:** FlowUI's HTTP keytab does not require `KRB5CCNAME` or a cron job to renew a ticket cache. Recreate and reinstall the keytab only when the AD service-account password or Kerberos encryption configuration changes. `FlowAPI` may require its own keytab or `KRB5CCNAME` cron for SQL Server integrated authentication and GSSAPI LDAP operations; that is independent of Browser SSO to FlowUI.
+
+4. **Access FlowUI via its FQDN** (`http://flowui.EXAMPLE.com:5185` or `https://flowui.EXAMPLE.com`, added to Windows *Local Intranet* sites in Edge/Chrome) and click **🪟 Browser Windows SSO** on the Login screen. FlowUI challenges the browser at `/auth/negotiate`, normalizes `user@EXAMPLE.COM` → `EXAMPLE\user`, and signs the user in with their own AD identity.
 
 ---
 
@@ -216,3 +286,24 @@ To let domain-joined Windows browsers sign in passwordlessly as **each user's ow
 
 5. **Antiforgery / Data Protection Key warnings on restart:**
    - `/usr/local/etc/rc.d/flow_ui` sets `HOME=/var/db/flow-ui` so ASP.NET Core persists Data Protection keys under `/var/db/flow-ui/.aspnet/DataProtection-Keys`. Ensure `/var/db/flow-ui` is owned by `flowui:flowui` (`0750`).
+
+6. **Browser Negotiate succeeds but the SSO exchange fails:**
+   - Confirm `FLOW_UI_SSO_PRIVATE_KEY` or `FLOW_UI_SSO_PRIVATE_KEY_FILE` is configured on FlowUI and readable by `flowui`.
+   - Confirm the matching public key is configured on FlowAPI as `FLOW_UI_SSO_PUBLIC_KEY` or `FLOW_UI_SSO_PUBLIC_KEY_FILE`.
+   - If using `FLOW_UI_SSO_KEY_ID`, configure the matching public key ring (`FLOW_UI_SSO_PUBLIC_KEYS` or `FLOW_UI_SSO_PUBLIC_KEYS_FILE`) on FlowAPI.
+   - Restart both services after changing SSO keys or key files.
+
+7. **Browser Negotiate is not challenged or returns 401:**
+   - Verify the UI keytab exists at `KRB5_KTNAME`, is readable by `flowui` (`0640`, `root:flowui`), and contains the `HTTP/flowui.EXAMPLE.com@EXAMPLE.COM` principal.
+   - Verify the browser uses the FQDN, not `localhost` or an IP address, and that the FQDN is included in its Windows Local Intranet authentication zone.
+   - Do not copy the API service account keytab or ticket cache to FlowUI. The UI and API should use separate service identities and HTTP SPNs.
+
+8. **`ktpass` is not recognized or does not exist:**
+   - Installing `Rsat.ActiveDirectory.DS-LDS.Tools` on a Windows client may provide `setspn` but not `ktpass`.
+   - Use a domain-joined Windows Server host with Active Directory Domain Services tools, or ask a Windows AD administrator to generate `flow-ui.keytab` with `ktpass /mapuser`.
+   - Do not use `ktutil addent -password -p HTTP/... -f` as a substitute on FreeBSD.
+
+9. **`ktutil: addent: Client not found in Kerberos database` when creating an HTTP keytab:**
+   - Do not create the HTTP keytab with `ktutil addent -password -p HTTP/... -f` on FreeBSD. Active Directory does not treat every HTTP SPN as a separately recognizable Kerberos client principal.
+   - Register the SPN with `setspn -S HTTP/flowui.EXAMPLE.com EXAMPLE\SVC_FLOW_UI`, then create and export the keytab with `ktpass /princ HTTP/flowui.EXAMPLE.com@EXAMPLE.COM /mapuser EXAMPLE\SVC_FLOW_UI ...` on Windows.
+   - Verify the mapping with `setspn -L EXAMPLE\SVC_FLOW_UI` and verify the principal in the copied keytab with `/usr/local/bin/klist -kte /usr/local/etc/flow-ui/flow-ui.keytab`.

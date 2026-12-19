@@ -44,11 +44,11 @@ if (args.Any(a => a is "--help" or "-h" or "-?"))
           -h, --help              Show this help message and exit
 
         Key Environment Variables:
-          FLOW_API_URL            Full go-flowAPI base URL (e.g., https://localhost:8080)
-          FLOW_API_HOST           go-flowAPI host (used if FLOW_API_URL is unset)
-          FLOW_API_PORT           go-flowAPI port (used with FLOW_API_HOST)
-          FLOW_API_CA_CERT_PATH   Optional PEM CA bundle for go-flowAPI TLS verification
-          FLOW_API_CLIENT_CERT_PATH Optional client certificate (.pfx or .pem) for go-flowAPI mTLS
+          FLOW_API_URL            Full FlowAPI base URL (e.g., https://localhost:8080)
+          FLOW_API_HOST           FlowAPI host (used if FLOW_API_URL is unset)
+          FLOW_API_PORT           FlowAPI port (used with FLOW_API_HOST)
+          FLOW_API_CA_CERT_PATH   Optional PEM CA bundle for FlowAPI TLS verification
+          FLOW_API_CLIENT_CERT_PATH Optional client certificate (.pfx or .pem) for FlowAPI mTLS
           FLOW_UI_PORT            UI listen port (ignored if ASPNETCORE_URLS is set)
           FLOW_UI_SCHEME          UI scheme when using FLOW_UI_PORT (https or http)
           FLOW_UI_HOST            UI bind host when using FLOW_UI_PORT (default: localhost, 0.0.0.0 in containers)
@@ -143,7 +143,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddNegotiate();
 builder.Services.AddAuthorization();
 
-// Backend go-flowAPI Client (Scoped per Blazor circuit so all components share the logged-in user's Bearer JWT)
+// Backend FlowAPI Client (Scoped per Blazor circuit so all components share the logged-in user's Bearer JWT)
 builder.Services.AddHttpClient("FlowApi", client =>
 {
     if (!string.IsNullOrWhiteSpace(AppConfig.ApiBaseUrl))

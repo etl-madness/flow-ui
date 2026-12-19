@@ -1,8 +1,8 @@
 # =============================================================================
-# Combination 3: Full Stack (FlowUI + go-flowAPI + SQL Server 2022)
+# Combination 3: Full Stack (FlowUI + FlowAPI + SQL Server 2022)
 # Automatically provisions SQL Server 2022, initializes the EXAMPLE_DB database
-# schema for go-flowAPI, starts go-flowAPI, and launches FlowUI connected
-# exclusively to go-flowAPI.
+# schema for FlowAPI, starts FlowAPI, and launches FlowUI connected
+# exclusively to FlowAPI.
 #
 # Usage:
 #   docker compose -f docker-compose.full.yml up -d --build
@@ -57,7 +57,7 @@ services:
 
   go-flow-api:
     build:
-      context: ../go-flowAPI
+      context: ../FlowAPI
       dockerfile: Dockerfile
       additional_contexts:
         go-flow: ../go-flow

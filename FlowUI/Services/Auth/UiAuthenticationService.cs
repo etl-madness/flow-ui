@@ -7,7 +7,7 @@ namespace FlowUI.Services.Auth;
 
 /// <summary>
 /// Default implementation of IAuthenticationService and Blazor AuthenticationStateProvider.
-/// Allows seamless switching between go-flowAPI Basic Auth and Windows Integrated providers.
+/// Allows seamless switching between FlowAPI Basic Auth and Windows Integrated providers.
 /// </summary>
 public sealed class UiAuthenticationService : AuthenticationStateProvider, IAuthenticationService
 {
@@ -288,4 +288,3 @@ public sealed class UiAuthenticationService : AuthenticationStateProvider, IAuth
         OnAuthStateChanged?.Invoke();
     }
 }
- 

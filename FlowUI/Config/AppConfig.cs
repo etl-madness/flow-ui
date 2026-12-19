@@ -6,7 +6,7 @@ namespace FlowUI.Config;
 
 /// <summary>
 /// Application configuration constants and environment-derived settings.
-/// FlowUI communicates exclusively with go-flowAPI (no direct database connection).
+/// FlowUI communicates exclusively with FlowAPI (no direct database connection).
 /// </summary>
 public static class AppConfig
 {

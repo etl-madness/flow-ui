@@ -77,7 +77,7 @@ public class FlowApiClientTests
         Assert.Equal("Custom Desc", user.Description);
 
         var defaultDescUser = FlowApiClient.MapApiPermissionToUser("alice", apiPerm, "ApiBasic");
-        Assert.Contains("go-flowAPI user", defaultDescUser.Description);
+        Assert.Contains("FlowAPI user", defaultDescUser.Description);
     }
 
     [Theory]
@@ -1130,10 +1130,22 @@ public class FlowApiClientTests
         public string S2 { get; set; } = "";
         public string S3 { get; set; } = "";
         public string S4 { get; set; } = "";
-        public int I1 { get; set; }
-        public int I2 { get; set; }
-        public long L1 { get; set; }
-        public long L2 { get; set; }
+        public int I1
+        {
+            get; set;
+        }
+        public int I2
+        {
+            get; set;
+        }
+        public long L1
+        {
+            get; set;
+        }
+        public long L2
+        {
+            get; set;
+        }
     }
 
     [Fact]

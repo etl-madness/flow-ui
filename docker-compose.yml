@@ -1,14 +1,14 @@
 # =============================================================================
 # Combination 1 (Default): FlowUI Only (Linux Container)
-# Connects strictly to an existing external go-flowAPI (no direct DB connection).
+# Connects strictly to an existing external FlowAPI (no direct DB connection).
 #
 # Usage:
 #   docker compose up -d --build
 #
 # Other combinations:
-#   - FlowUI + go-flowAPI:
+#   - FlowUI + FlowAPI:
 #       docker compose -f docker-compose.api.yml up -d --build
-#   - Full Stack (FlowUI + go-flowAPI + SQL Server 2022):
+#   - Full Stack (FlowUI + FlowAPI + SQL Server 2022):
 #       docker compose -f docker-compose.full.yml up -d --build
 #   - Windows Container (with Windows Integrated Auth):
 #       docker compose -f docker-compose.windows.yml up -d --build

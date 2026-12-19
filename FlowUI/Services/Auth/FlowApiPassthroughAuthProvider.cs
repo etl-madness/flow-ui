@@ -8,7 +8,7 @@ using FlowUI.Models;
 namespace FlowUI.Services.Auth;
 
 /// <summary>
-/// Authenticates UI users directly against go-flowAPI local accounts via POST /api/v1/auth/login
+/// Authenticates UI users directly against FlowAPI local accounts via POST /api/v1/auth/login
 /// (issuing a short-lived signed Bearer JWT), with graceful Basic Auth fallback for legacy servers.
 /// </summary>
 public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
@@ -23,8 +23,8 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
     }
 
     public string ProviderName => "ApiBasic";
-    public string DisplayName => "go-flowAPI Local Auth";
-    public string Description => "Validates local username/password against go-flowAPI (/api/v1/auth/login) and obtains a signed Bearer session token.";
+    public string DisplayName => "FlowAPI Local Auth";
+    public string Description => "Validates local username/password against FlowAPI (/api/v1/auth/login) and obtains a signed Bearer session token.";
     public bool SupportsAutoLogin => false;
 
     public async Task<AuthResult> AuthenticateAsync(AuthRequest request, CancellationToken ct = default)
@@ -59,7 +59,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
 
                 if (dto is null || string.IsNullOrWhiteSpace(dto.Token) || string.IsNullOrWhiteSpace(dto.AuthenticatedAs) || string.IsNullOrWhiteSpace(dto.Permission))
                 {
-                    return AuthResult.Fail("Invalid username or password rejected by go-flowAPI.", ProviderName);
+                    return AuthResult.Fail("Invalid username or password rejected by FlowAPI.", ProviderName);
                 }
 
                 _apiClient.SetBearerToken(dto.Token);
@@ -71,12 +71,12 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
                 var errBody = await loginResp.Content.ReadAsStringAsync(ct);
                 var errDetail = TryExtractError(errBody);
                 var msg = string.IsNullOrWhiteSpace(errDetail)
-                    ? $"go-flowAPI rejected credentials (HTTP {(int)loginResp.StatusCode})."
-                    : $"go-flowAPI rejected credentials: {errDetail}";
+                    ? $"FlowAPI rejected credentials (HTTP {(int)loginResp.StatusCode})."
+                    : $"FlowAPI rejected credentials: {errDetail}";
                 return AuthResult.Fail(msg, ProviderName);
             }
 
-            // Legacy fallback when talking to an older go-flowAPI instance without /api/v1/auth/login
+            // Legacy fallback when talking to an older FlowAPI instance without /api/v1/auth/login
             var rawCreds = $"{username}:{request.Password}";
             var base64Token = Convert.ToBase64String(Encoding.UTF8.GetBytes(rawCreds));
             loginClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Token);
@@ -84,7 +84,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
             using var response = await loginClient.GetAsync("/api/v1/health", ct);
             if (!response.IsSuccessStatusCode)
             {
-                return AuthResult.Fail($"go-flowAPI rejected credentials (HTTP {(int)response.StatusCode}).", ProviderName);
+                return AuthResult.Fail($"FlowAPI rejected credentials (HTTP {(int)response.StatusCode}).", ProviderName);
             }
 
             var body = await response.Content.ReadAsStringAsync(ct);
@@ -121,7 +121,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
 
             if (string.IsNullOrWhiteSpace(authenticatedAs) || string.IsNullOrWhiteSpace(apiPerm))
             {
-                return AuthResult.Fail("Invalid username or password rejected by go-flowAPI.", ProviderName);
+                return AuthResult.Fail("Invalid username or password rejected by FlowAPI.", ProviderName);
             }
 
             _apiClient.SetBasicAuthToken(base64Token);
@@ -129,7 +129,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
         }
         catch (Exception ex)
         {
-            return AuthResult.Fail($"Could not reach go-flowAPI at {AppConfig.ApiBaseUrl}: {ex.Message}", ProviderName);
+            return AuthResult.Fail($"Could not reach FlowAPI at {AppConfig.ApiBaseUrl}: {ex.Message}", ProviderName);
         }
     }
 
@@ -143,7 +143,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
             authenticatedAs,
             apiPerm,
             ProviderName,
-            $"Authenticated via go-flowAPI ({apiPerm})",
+            $"Authenticated via FlowAPI ({apiPerm})",
             isActive: true,
             groups: groups);
 
@@ -156,7 +156,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
             }
             catch
             {
-                // Older go-flowAPI instances or mocked tests may not implement /api/v1/permissions/effective
+                // Older FlowAPI instances or mocked tests may not implement /api/v1/permissions/effective
             }
         }
 

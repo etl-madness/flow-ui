@@ -18,8 +18,14 @@ internal sealed class FakeUiAuthProvider : IUiAuthProvider
     public string ProviderName { get; init; } = "ApiBasic";
     public string DisplayName { get; init; } = "Fake Provider";
     public string Description { get; init; } = "Fake auth provider for unit testing";
-    public bool SupportsAutoLogin { get; init; }
-    public Func<AuthRequest, Task<AuthResult>> Handler { get; set; } =
+    public bool SupportsAutoLogin
+    {
+        get; init;
+    }
+    public Func<AuthRequest, Task<AuthResult>> Handler
+    {
+        get; set;
+    } =
         req => Task.FromResult(AuthResult.Success(new AppUser
         {
             Username = string.IsNullOrEmpty(req.Username) ? "auto_user" : req.Username,
@@ -186,7 +192,7 @@ public class AuthServicesTests
         throwOnSend = true;
         var exRes = await provider.AuthenticateAsync(new AuthRequest { Username = "bob", Password = "pw" });
         Assert.False(exRes.Succeeded);
-        Assert.Contains("Could not reach go-flowAPI", exRes.ErrorMessage);
+        Assert.Contains("Could not reach FlowAPI", exRes.ErrorMessage);
     }
 
     [Fact]

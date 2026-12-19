@@ -122,7 +122,7 @@
                     <button type="button" class="btn btn-primary"
                             disabled="@(_isBusy || string.IsNullOrWhiteSpace(_xmlContent) || string.IsNullOrWhiteSpace(_name) || !CanUpload)"
                             @onclick="UploadAndSaveToDbAsync"
-                            title="Upload and persist via go-flowAPI">
+                            title="Upload and persist via FlowAPI">
                         @(_isBusy ? "Uploading..." : $"☁️ Upload & Save {_artifactType.ToUpperInvariant()} via API")
                     </button>
                 </div>

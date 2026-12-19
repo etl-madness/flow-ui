@@ -175,7 +175,7 @@
                                             <button type="button" class="btn btn-sm btn-danger"
                                                     disabled="@(item.IsTemplate ? !Studio.CanEditTemplate(item.TemplateRef) : !CanDeleteArtifact)"
                                                     @onclick="() => PromptDeleteStoredItemFromTable(item)"
-                                                    title="@(item.IsTemplate ? "Delete this template via go-flowAPI" : "Delete this artifact via go-flowAPI")">
+                                                    title="@(item.IsTemplate ? "Delete this template via FlowAPI" : "Delete this artifact via FlowAPI")">
                                                 🗑 Delete
                                             </button>
                                         </div>
@@ -198,13 +198,13 @@
                     </div>
                     <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
                         <p style="font-size:0.78rem; color:var(--text-muted); margin:0; line-height:1.4;">
-                            Used to encrypt and decrypt Pipelines, Configs, and Options via PBKDF2-HMAC-SHA256 (100,000 iterations) + AES-256-GCM. Sent to <code>go-flowAPI</code> via <code>X-Flow-Secure-Key</code>.
+                            Used to encrypt and decrypt Pipelines, Configs, and Options via PBKDF2-HMAC-SHA256 (100,000 iterations) + AES-256-GCM. Sent to <code>FlowAPI</code> via <code>X-Flow-Secure-Key</code>.
                         </p>
                         <div class="form-group" style="margin-bottom:0;">
                             <label class="form-label">Active Session Secure Key / Passphrase</label>
                             <div style="display:flex; gap:6px;">
                                 <input type="@(_showSecureKey ? "text" : "password")" class="form-control"
-                                       placeholder="Leave blank to use go-flowAPI server FLOW_SECURE_KEY..."
+                                       placeholder="Leave blank to use FlowAPI server FLOW_SECURE_KEY..."
                                        value="@Studio.SessionSecureKey"
                                        @oninput="e => Studio.SetSessionSecureKey(e.Value?.ToString())" />
                                 <button type="button" class="btn btn-sm" @onclick="() => _showSecureKey = !_showSecureKey">
@@ -375,7 +375,7 @@
             <div style="display:flex; gap:6px; align-items:center;">
                 @if (!CanManageUsers)
                 {
-                    <span class="section-badge" title="Admin permission on go-flowAPI is required to modify users, groups, or ACLs">
+                    <span class="section-badge" title="Admin permission on FlowAPI is required to modify users, groups, or ACLs">
                         🔒 Read / Self-Inspect Mode
                     </span>
                 }
@@ -390,7 +390,7 @@
             <div style="display:grid; grid-template-columns:410px 1fr; gap:18px;">
                 <div class="panel" style="border:1px solid var(--border); border-radius:8px;">
                     <div class="panel-header">
-                        <span>Upsert Backend <code>go-flowAPI</code> User</span>
+                        <span>Upsert Backend <code>FlowAPI</code> User</span>
                     </div>
                     <div class="panel-body">
                         <div class="form-group">
@@ -466,7 +466,7 @@
 
                 <div class="panel" style="border:1px solid var(--border); border-radius:8px;">
                     <div class="panel-header">
-                        <span>Backend <code>go-flowAPI</code> Users (@_apiUsers.Count)</span>
+                        <span>Backend <code>FlowAPI</code> Users (@_apiUsers.Count)</span>
                         <button type="button" class="btn btn-sm" @onclick="LoadAllSettingsDataAsync">🔄 Refresh</button>
                     </div>
                     <div class="panel-body" style="padding:0;">
@@ -487,7 +487,7 @@
                                 {
                                     <tr>
                                         <td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">
-                                            No API users returned (ensure you have admin permission on go-flowAPI).
+                                            No API users returned (ensure you have admin permission on FlowAPI).
                                         </td>
                                     </tr>
                                 }
@@ -1360,7 +1360,7 @@
         <div style="display:grid; grid-template-columns:430px 1fr; gap:18px;">
             <div class="panel" style="border:1px solid var(--border); border-radius:8px;">
                 <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span>🗄 @(_editProfile.Id > 0 ? $"Edit Database Profile (#{_editProfile.Id})" : "Test Database Connection via go-flowAPI")</span>
+                    <span>🗄 @(_editProfile.Id > 0 ? $"Edit Database Profile (#{_editProfile.Id})" : "Test Database Connection via FlowAPI")</span>
                     @RenderDbStatusBadge(_editProfile)
                 </div>
                 <div class="panel-body">
@@ -1404,7 +1404,7 @@
                     <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between;">
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                             <button type="button" class="btn" @onclick="TestViaFlowApiAsync">
-                                🌐 Ping via go-flowAPI (/api/v1/db/test)
+                                🌐 Ping via FlowAPI (/api/v1/db/test)
                             </button>
                             <button type="button" class="btn btn-primary" @onclick="SaveDbProfileAsync">
                                 💾 @(_editProfile.Id > 0 ? "Update Profile" : "Save Profile in Session")
@@ -1454,7 +1454,7 @@
                                                 ✎ Edit
                                             </button>
                                             <button type="button" class="btn btn-sm"
-                                                    title="Load and immediately test this profile via go-flowAPI"
+                                                    title="Load and immediately test this profile via FlowAPI"
                                                     @onclick="() => LoadAndTestDbProfileAsync(prof)">
                                                 🌐 Test
                                             </button>
@@ -1490,7 +1490,7 @@
         Name = "api_default_store",
         Driver = "sqlserver",
         ConnectionString = string.Empty,
-        Description = "Backend go-flowAPI configured database connection"
+        Description = "Backend FlowAPI configured database connection"
     };
     private string _pingResultMessage = string.Empty;
 
@@ -1805,7 +1805,7 @@
                 title: $"Delete {typeUpper} Template",
                 categoryBadge: $"TEMPLATE · {typeUpper}",
                 itemName: $"{item.Name} (#{item.Id})",
-                message: $"Are you sure you want to permanently delete the {typeLower} template '{item.Name}' (#{item.Id}) via go-flowAPI? Choose Continue to delete or Cancel to keep it.",
+                message: $"Are you sure you want to permanently delete the {typeLower} template '{item.Name}' (#{item.Id}) via FlowAPI? Choose Continue to delete or Cancel to keep it.",
                 onConfirmAsync: () => DeleteStoredItemFromTableAsync(item));
             return;
         }
@@ -1814,7 +1814,7 @@
             title: $"Delete {typeUpper} Artifact",
             categoryBadge: typeUpper,
             itemName: $"{item.Name} (#{item.Id})",
-            message: $"Are you sure you want to permanently delete {typeLower} '{item.Name}' (#{item.Id}) from the database and go-flowAPI? Choose Continue to delete or Cancel to keep it.",
+            message: $"Are you sure you want to permanently delete {typeLower} '{item.Name}' (#{item.Id}) from the database and FlowAPI? Choose Continue to delete or Cancel to keep it.",
             onConfirmAsync: () => DeleteStoredItemFromTableAsync(item));
     }
 
@@ -2000,7 +2000,7 @@
     {
         if (!CanManageUsers)
         {
-            Studio.ShowBanner("Admin permission required to manage go-flowAPI users.", "error");
+            Studio.ShowBanner("Admin permission required to manage FlowAPI users.", "error");
             return;
         }
 
@@ -2016,7 +2016,7 @@
                 groups: mergedGroups.Count > 0 ? mergedGroups : null);
             await Auth.RefreshCurrentUserPermissionsAsync();
             await LoadAccessControlListsAsync();
-            Studio.ShowBanner($"Saved go-flowAPI user '{_apiUsername}'.", "success");
+            Studio.ShowBanner($"Saved FlowAPI user '{_apiUsername}'.", "success");
             await Studio.LogEventAsync("API_USERS", "UPSERT_API_USER", "api_user", _apiUsername, "SUCCESS", 0, null);
         }
         catch (Exception ex)
@@ -2031,7 +2031,7 @@
             title: "Delete RBAC API User",
             categoryBadge: "RBAC · USER",
             itemName: username,
-            message: $"Are you sure you want to delete backend go-flowAPI user '{username}'? Choose Continue to delete or Cancel to keep this user.",
+            message: $"Are you sure you want to delete backend FlowAPI user '{username}'? Choose Continue to delete or Cancel to keep this user.",
             onConfirmAsync: () => DeleteApiUserAsync(username));
     }
 
@@ -2039,7 +2039,7 @@
     {
         if (!CanManageUsers)
         {
-            Studio.ShowBanner("Admin permission required to delete go-flowAPI users.", "error");
+            Studio.ShowBanner("Admin permission required to delete FlowAPI users.", "error");
             return;
         }
 
@@ -2047,7 +2047,7 @@
         {
             await ApiClient.DeleteApiUserAsync(username);
             await LoadAccessControlListsAsync();
-            Studio.ShowBanner($"Deleted go-flowAPI user '{username}'.", "info");
+            Studio.ShowBanner($"Deleted FlowAPI user '{username}'.", "info");
             await Studio.LogEventAsync("API_USERS", "DELETE_API_USER", "api_user", username, "SUCCESS", 0, null);
         }
         catch (Exception ex)
@@ -2729,8 +2729,8 @@
 
         var res = await ApiClient.TestDatabaseViaApiAsync(_editProfile.ConnectionString);
         _pingResultMessage = res.Connected
-            ? $"✔ go-flowAPI (/api/v1/db/test) Connected in {res.LatencyMs} ms\n  Dialect: {res.Dialect}\n  DB User: {res.DbUser}\n  SPID: {res.Spid}"
-            : $"❌ go-flowAPI DB Test Failed ({res.LatencyMs} ms): {res.Error}";
+            ? $"✔ FlowAPI (/api/v1/db/test) Connected in {res.LatencyMs} ms\n  Dialect: {res.Dialect}\n  DB User: {res.DbUser}\n  SPID: {res.Spid}"
+            : $"❌ FlowAPI DB Test Failed ({res.LatencyMs} ms): {res.Error}";
 
         _editProfile.LastTestSucceeded = res.Connected;
         _editProfile.LastTestLatencyMs = res.LatencyMs;

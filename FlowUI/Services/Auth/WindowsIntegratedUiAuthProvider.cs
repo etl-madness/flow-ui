@@ -13,9 +13,9 @@ namespace FlowUI.Services.Auth;
 /// Windows / Active Directory authentication provider.
 /// Supports:
 ///   1. Passwordless Browser Windows SSO via ASP.NET Core HTTP Negotiate (Kerberos SPNEGO / NTLM),
-///      exchanging a short-lived ES256-signed assertion with go-flowAPI (/api/v1/auth/sso-exchange).
+///      exchanging a short-lived ES256-signed assertion with FlowAPI (/api/v1/auth/sso-exchange).
 ///   2. Interactive Active Directory credentials (DOMAIN\user or user@domain + password) validated
-///      authoritatively by go-flowAPI (/api/v1/auth/login), returning a short-lived Bearer JWT.
+///      authoritatively by FlowAPI (/api/v1/auth/login), returning a short-lived Bearer JWT.
 /// Never falls back to the FlowUI server process account for unauthenticated remote web requests.
 /// </summary>
 public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
@@ -31,7 +31,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
 
     public virtual string ProviderName => "Windows";
     public virtual string DisplayName => "Windows Integrated SSO / Active Directory";
-    public virtual string Description => "Authenticates via Browser Windows SSO (HTTP Negotiate) or Active Directory credentials, with authoritative user/group validation at go-flowAPI.";
+    public virtual string Description => "Authenticates via Browser Windows SSO (HTTP Negotiate) or Active Directory credentials, with authoritative user/group validation at FlowAPI.";
     public virtual bool SupportsAutoLogin => true;
 
     public async Task<AuthResult> AuthenticateAsync(AuthRequest request, CancellationToken ct = default)
@@ -51,7 +51,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
             }
         }
 
-        // Path A: Interactive Active Directory credentials -> validated authoritatively by go-flowAPI (/api/v1/auth/login)
+        // Path A: Interactive Active Directory credentials -> validated authoritatively by FlowAPI (/api/v1/auth/login)
         if (requiresPassword || !string.IsNullOrEmpty(request.Password))
         {
             if (string.IsNullOrWhiteSpace(trimmedUser))
@@ -67,7 +67,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
             if (!loginOk || tokenDto is null)
             {
                 _apiClient.ClearAuth();
-                return AuthResult.Fail(loginErr ?? "Active Directory authentication failed at go-flowAPI.", ProviderName);
+                return AuthResult.Fail(loginErr ?? "Active Directory authentication failed at FlowAPI.", ProviderName);
             }
 
             return await BuildMappedUserResultAsync(tokenDto, ct);
@@ -100,7 +100,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
         if (string.IsNullOrWhiteSpace(rawPrivateKey))
         {
             return AuthResult.Fail(
-                "FLOW_UI_SSO_PRIVATE_KEY is not configured on FlowUI. Generate an SSO keypair with 'go-flowAPI -gen-sso-keys' and configure FLOW_UI_SSO_PRIVATE_KEY (UI) and FLOW_UI_SSO_PUBLIC_KEY (API).",
+                "FLOW_UI_SSO_PRIVATE_KEY is not configured on FlowUI. Generate an SSO keypair with 'FlowAPI -gen-sso-keys' and configure FLOW_UI_SSO_PRIVATE_KEY (UI) and FLOW_UI_SSO_PUBLIC_KEY (API).",
                 ProviderName);
         }
 
@@ -118,7 +118,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
         if (!ssoOk || ssoDto is null)
         {
             _apiClient.ClearAuth();
-            return AuthResult.Fail(ssoErr ?? "go-flowAPI rejected the Windows SSO assertion.", ProviderName);
+            return AuthResult.Fail(ssoErr ?? "FlowAPI rejected the Windows SSO assertion.", ProviderName);
         }
 
         return await BuildMappedUserResultAsync(ssoDto, ct);
@@ -193,8 +193,17 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
 
         var trimmedKid = keyId?.Trim();
         var headerBytes = string.IsNullOrEmpty(trimmedKid)
-            ? JsonSerializer.SerializeToUtf8Bytes(new { alg, typ = "JWT" })
-            : JsonSerializer.SerializeToUtf8Bytes(new { alg, typ = "JWT", kid = trimmedKid });
+            ? JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                alg,
+                typ = "JWT"
+            })
+            : JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                alg,
+                typ = "JWT",
+                kid = trimmedKid
+            });
         var payloadBytes = JsonSerializer.SerializeToUtf8Bytes(new
         {
             iss = "flowUI",
@@ -341,7 +350,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
 /// <summary>
 /// Interactive Windows / Active Directory Credentials provider (DOMAIN\user or user@domain + password).
 /// Prompts explicitly for an Active Directory username and password, validating credentials and nested AD group
-/// permissions authoritatively at go-flowAPI (/api/v1/auth/login).
+/// permissions authoritatively at FlowAPI (/api/v1/auth/login).
 /// </summary>
 public sealed class WindowsCredentialsUiAuthProvider : WindowsIntegratedUiAuthProvider
 {
@@ -352,6 +361,6 @@ public sealed class WindowsCredentialsUiAuthProvider : WindowsIntegratedUiAuthPr
 
     public override string ProviderName => "WindowsCredentials";
     public override string DisplayName => "Windows / AD Credentials (DOMAIN\\User + Password)";
-    public override string Description => "Validates Active Directory username (DOMAIN\\user or UPN) and password via go-flowAPI and resolves nested AD group permissions.";
+    public override string Description => "Validates Active Directory username (DOMAIN\\user or UPN) and password via FlowAPI and resolves nested AD group permissions.";
     public override bool SupportsAutoLogin => false;
 }

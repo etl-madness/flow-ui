@@ -103,8 +103,6 @@ FLOW_UI_NEGOTIATE_SSO="true"
 # FLOW_API_CLIENT_CERT_PATH="C:\ProgramData\ETL Madness\Flow UI\tls\flowui-client.pfx"
 # FLOW_API_CLIENT_CERT_PASSWORD=""
 # FLOW_API_BASIC_AUTH=""
-# ASPNETCORE_Kestrel__Certificates__Default__Path="C:\ProgramData\ETL Madness\Flow UI\flow-ui.pfx"
-# ASPNETCORE_Kestrel__Certificates__Default__Password="ChangeMe!"
 "@
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($envFile, $seedEnv, $utf8NoBom)

@@ -90,12 +90,24 @@ public sealed class PipelineDraft
     {
         get; set;
     }
-    public bool IsTemplate { get; set; }
-    public int? ApiTemplateId { get; set; }
+    public bool IsTemplate
+    {
+        get; set;
+    }
+    public int? ApiTemplateId
+    {
+        get; set;
+    }
     public string TemplateCreatedBy { get; set; } = string.Empty;
     public string TemplateUpdatedBy { get; set; } = string.Empty;
-    public DateTime? TemplateCreatedAt { get; set; }
-    public DateTime? TemplateUpdatedAt { get; set; }
+    public DateTime? TemplateCreatedAt
+    {
+        get; set;
+    }
+    public DateTime? TemplateUpdatedAt
+    {
+        get; set;
+    }
     public string ArtifactType { get; set; } = "pipeline"; // "pipeline", "config", or "options"
     public string Name { get; set; } = "default_pipeline";
     public string Description { get; set; } = "Visual pipeline designed in Flow Builder";
@@ -206,7 +218,7 @@ public sealed class ComponentMeta
 }
 
 /// <summary>
-/// Represents an artifact record stored in go-flowAPI (pipeline, options, or config).
+/// Represents an artifact record stored in FlowAPI (pipeline, options, or config).
 /// </summary>
 public sealed class ArtifactRecord
 {
@@ -273,7 +285,10 @@ public sealed class ArtifactRecord
 public sealed class TemplateRecord
 {
     [JsonPropertyName("id")]
-    public int Id { get; set; }
+    public int Id
+    {
+        get; set;
+    }
 
     [JsonPropertyName("type")]
     public string Type { get; set; } = "pipeline";
@@ -300,10 +315,16 @@ public sealed class TemplateRecord
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     [JsonPropertyName("encrypted")]
-    public bool Encrypted { get; set; }
+    public bool Encrypted
+    {
+        get; set;
+    }
 
     [JsonPropertyName("signed")]
-    public bool Signed { get; set; }
+    public bool Signed
+    {
+        get; set;
+    }
 
     [JsonPropertyName("signature_format")]
     public string SignatureFormat { get; set; } = string.Empty;

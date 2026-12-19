@@ -10,7 +10,7 @@ using FlowUI.Models;
 namespace FlowUI.Services;
 
 /// <summary>
-/// HTTP client for communicating with go-flowAPI using Basic Auth configured via FLOW_API_BASIC_AUTH
+/// HTTP client for communicating with FlowAPI using Basic Auth configured via FLOW_API_BASIC_AUTH
 /// or trusted Windows Integrated headers.
 /// </summary>
 public sealed class FlowApiClient
@@ -190,7 +190,7 @@ public sealed class FlowApiClient
     }
 
     /// <summary>
-    /// Configures the scoped HttpClient to authenticate against go-flowAPI using a signed session Bearer JWT.
+    /// Configures the scoped HttpClient to authenticate against FlowAPI using a signed session Bearer JWT.
     /// </summary>
     public void SetBearerToken(string? bearerToken)
     {
@@ -213,7 +213,7 @@ public sealed class FlowApiClient
     }
 
     /// <summary>
-    /// Authenticates against go-flowAPI POST /api/v1/auth/login ("auto", "ad", or "local") and configures
+    /// Authenticates against FlowAPI POST /api/v1/auth/login ("auto", "ad", or "local") and configures
     /// the returned signed Bearer JWT on this scoped client.
     /// </summary>
     public async Task<(bool Succeeded, ApiAuthTokenResponseDto? TokenResponse, HttpStatusCode StatusCode, string? ErrorMessage)> LoginWithCredentialsAsync(
@@ -237,14 +237,14 @@ public sealed class FlowApiClient
 
             if (!resp.IsSuccessStatusCode)
             {
-                var err = ExtractErrorMessage(body, $"go-flowAPI rejected login (HTTP {(int)resp.StatusCode}).");
+                var err = ExtractErrorMessage(body, $"FlowAPI rejected login (HTTP {(int)resp.StatusCode}).");
                 return (false, null, resp.StatusCode, err);
             }
 
             var dto = TryDeserialize<ApiAuthTokenResponseDto>(body);
             if (dto is null || string.IsNullOrWhiteSpace(dto.Token) || string.IsNullOrWhiteSpace(dto.AuthenticatedAs))
             {
-                return (false, null, resp.StatusCode, "Invalid token response returned by go-flowAPI.");
+                return (false, null, resp.StatusCode, "Invalid token response returned by FlowAPI.");
             }
 
             SetBearerToken(dto.Token);
@@ -252,7 +252,7 @@ public sealed class FlowApiClient
         }
         catch (Exception ex)
         {
-            return (false, null, 0, $"Could not reach go-flowAPI at {BaseUrl}: {ex.Message}");
+            return (false, null, 0, $"Could not reach FlowAPI at {BaseUrl}: {ex.Message}");
         }
     }
 
@@ -273,14 +273,14 @@ public sealed class FlowApiClient
 
             if (!resp.IsSuccessStatusCode)
             {
-                var err = ExtractErrorMessage(body, $"go-flowAPI rejected SSO assertion (HTTP {(int)resp.StatusCode}).");
+                var err = ExtractErrorMessage(body, $"FlowAPI rejected SSO assertion (HTTP {(int)resp.StatusCode}).");
                 return (false, null, err);
             }
 
             var dto = TryDeserialize<ApiAuthTokenResponseDto>(body);
             if (dto is null || string.IsNullOrWhiteSpace(dto.Token) || string.IsNullOrWhiteSpace(dto.AuthenticatedAs))
             {
-                return (false, null, "Invalid SSO token response returned by go-flowAPI.");
+                return (false, null, "Invalid SSO token response returned by FlowAPI.");
             }
 
             SetBearerToken(dto.Token);
@@ -288,12 +288,12 @@ public sealed class FlowApiClient
         }
         catch (Exception ex)
         {
-            return (false, null, $"Could not reach go-flowAPI at {BaseUrl}: {ex.Message}");
+            return (false, null, $"Could not reach FlowAPI at {BaseUrl}: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Revokes the active Bearer JWT on go-flowAPI (best-effort) and clears local authorization state.
+    /// Revokes the active Bearer JWT on FlowAPI (best-effort) and clears local authorization state.
     /// </summary>
     public async Task LogoutFromApiAsync(CancellationToken ct = default)
     {
@@ -322,7 +322,7 @@ public sealed class FlowApiClient
     public void ResetToDefaultAuth() => SetBasicAuthToken(AppConfig.ApiBasicAuthToken);
 
     /// <summary>
-    /// Maps a go-flowAPI permission string ("scoped", "read-only", "execution-only", "upload", "write", "all",
+    /// Maps a FlowAPI permission string ("scoped", "read-only", "execution-only", "upload", "write", "all",
     /// or comma-separated combinations) to an AppUser with granular UI CRUD + Execute permissions.
     /// </summary>
     public static AppUser MapApiPermissionToUser(
@@ -401,7 +401,7 @@ public sealed class FlowApiClient
             IsAdmin = isAdmin,
             IsActive = isActive,
             Description = string.IsNullOrWhiteSpace(description)
-                ? $"go-flowAPI user ({perm})"
+                ? $"FlowAPI user ({perm})"
                 : description,
             AuthProvider = providerName
         };
@@ -617,8 +617,27 @@ public sealed class FlowApiClient
                 + (string.IsNullOrWhiteSpace(secureKey) ? "" : $"&secure_key={Uri.EscapeDataString(secureKey)}");
         var groupArr = groups?.Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         object payload = groupArr is { Length: > 0 }
-            ? new { name = name.Trim(), description = description ?? "", content = xmlContent, xml_content = xmlContent, encrypted, secure_key = secureKey ?? "", upsert = true, groups = groupArr }
-            : new { name = name.Trim(), description = description ?? "", content = xmlContent, xml_content = xmlContent, encrypted, secure_key = secureKey ?? "", upsert = true };
+            ? new
+            {
+                name = name.Trim(),
+                description = description ?? "",
+                content = xmlContent,
+                xml_content = xmlContent,
+                encrypted,
+                secure_key = secureKey ?? "",
+                upsert = true,
+                groups = groupArr
+            }
+            : new
+            {
+                name = name.Trim(),
+                description = description ?? "",
+                content = xmlContent,
+                xml_content = xmlContent,
+                encrypted,
+                secure_key = secureKey ?? "",
+                upsert = true
+            };
         var fallback = new ArtifactRecord { Name = name, Description = description ?? "", Content = xmlContent, Type = artifactType, Encrypted = encrypted, Groups = groupArr?.ToList() ?? new() };
         return SendArtifactMutationAsync(HttpMethod.Post, url, payload, $"Failed saving {artifactType} '{name}'", fallback, ct);
     }
@@ -632,8 +651,23 @@ public sealed class FlowApiClient
                 + (string.IsNullOrWhiteSpace(secureKey) ? "" : $"?secure_key={Uri.EscapeDataString(secureKey)}");
         var groupArr = groups?.Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         object payload = groupArr is { Length: > 0 }
-            ? new { description = description ?? "", content = xmlContent, xml_content = xmlContent, encrypted, secure_key = secureKey ?? "", groups = groupArr }
-            : new { description = description ?? "", content = xmlContent, xml_content = xmlContent, encrypted, secure_key = secureKey ?? "" };
+            ? new
+            {
+                description = description ?? "",
+                content = xmlContent,
+                xml_content = xmlContent,
+                encrypted,
+                secure_key = secureKey ?? "",
+                groups = groupArr
+            }
+            : new
+            {
+                description = description ?? "",
+                content = xmlContent,
+                xml_content = xmlContent,
+                encrypted,
+                secure_key = secureKey ?? ""
+            };
         var fallback = new ArtifactRecord { Id = id, Description = description ?? "", Content = xmlContent, Type = artifactType, Encrypted = encrypted, Groups = groupArr?.ToList() ?? new() };
         return SendArtifactMutationAsync(HttpMethod.Put, url, payload, $"Failed updating {artifactType} #{id}", fallback, ct);
     }
@@ -863,7 +897,7 @@ public sealed class FlowApiClient
     }
 
     /// <summary>
-    /// Queries global API audit events (/api/v1/audit). Requires global 'all' (admin) permission on go-flowAPI.
+    /// Queries global API audit events (/api/v1/audit). Requires global 'all' (admin) permission on FlowAPI.
     /// </summary>
     public Task<List<ApiAuditRecord>> GetApiAuditLogsAsync(
         int limit = 200,
