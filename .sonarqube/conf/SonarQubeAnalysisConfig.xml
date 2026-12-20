@@ -161,13 +161,13 @@
     <Property Name="sonar.java.jvmframeworkconfig.activate">true</Property>
     <Property Name="sonar.updatecenter.url">https://downloads.sonarsource.com/sonarqube/update/update-center.properties</Property>
     <Property Name="sonar.core.id">147B411E-AaG2VrZQKgEz7QcXp9UE</Property>
-    <Property Name="sonar.core.startTime">12/18/2026 8:57:56 AM</Property>
+    <Property Name="sonar.core.startTime">12/19/2026 4:53:08 PM</Property>
   </ServerSettings>
   <LocalSettings>
     <Property Name="sonar.host.url">http://localhost:9000</Property>
-    <Property Name="sonar.cs.vstest.reportsPaths">C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261218-102535\**\*.trx</Property>
-    <Property Name="sonar.cs.opencover.reportsPaths">C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261218-102535\**\coverage.opencover*.xml</Property>
-    <Property Name="sonar.exclusions">**/*.min.js,**/wwwroot/lib/**,**/node_modules/**,C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261218-102535\**\coverage.opencover*.xml</Property>
+    <Property Name="sonar.cs.vstest.reportsPaths">C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261219-165314\**\*.trx</Property>
+    <Property Name="sonar.cs.opencover.reportsPaths">C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261219-165314\**\coverage.opencover*.xml</Property>
+    <Property Name="sonar.exclusions">**/*.min.js,**/wwwroot/lib/**,**/node_modules/**,C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261219-165314\**\coverage.opencover*.xml</Property>
   </LocalSettings>
   <ScannerOptsSettings />
   <AnalyzersSettings>

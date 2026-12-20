@@ -3,11 +3,11 @@
   <Settings>
     <Setting>
       <Key>sonar.cs.vstest.reportsPaths</Key>
-      <Value>C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261218-102535\**\*.trx</Value>
+      <Value>C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261219-165314\**\*.trx</Value>
     </Setting>
     <Setting>
       <Key>sonar.cs.opencover.reportsPaths</Key>
-      <Value>C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261218-102535\**\coverage.opencover*.xml</Value>
+      <Value>C:\Users\U00001\source\repos\etl-madness\flow-ui\TestResults\20261219-165314\**\coverage.opencover*.xml</Value>
     </Setting>
     <Setting>
       <Key>sonar.cs.ignoreHeaderComments</Key>
