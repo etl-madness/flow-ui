@@ -24,6 +24,7 @@ public static class AppConfig
 
     // Environment variable names
     public const string EnvApiUrl = "FLOW_API_URL";
+    public const string EnvInsightsUrl = "FLOW_INSIGHTS_API_URL";
     public const string EnvApiHost = "FLOW_API_HOST";
     public const string EnvApiPort = "FLOW_API_PORT";
     public const string EnvApiBasicAuth = "FLOW_API_BASIC_AUTH";
@@ -57,6 +58,8 @@ public static class AppConfig
     public static readonly string ApiHost = ResolveEnv(EnvApiHost, DefaultApiSchemeAndHost).TrimEnd('/');
 
     public static readonly string ApiBaseUrl = ResolveApiBaseUrl();
+
+    public static readonly string InsightsBaseUrl = ResolveEnv(EnvInsightsUrl, "http://localhost:8081");
 
     public static readonly string ApiBasicAuthToken = ResolveEnv(EnvApiBasicAuth, DefaultApiBasicAuth);
 

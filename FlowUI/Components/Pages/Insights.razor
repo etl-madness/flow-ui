@@ -1,0 +1,134 @@
+@page "/insights"
+@page "/dashboard"
+@inject FlowInsightsClient InsightsApi
+@inject IAuthenticationService Auth
+
+<PageTitle>Flow Insights</PageTitle>
+
+<div class="studio-shell" style="padding:1.25rem;">
+    <header class="studio-header">
+        <div class="brand">
+            <span>Flow Insights</span>
+        </div>
+        <nav class="nav-tabs">
+            <a class="nav-tab" href="/" style="text-decoration:none;">Pipeline Studio</a>
+        </nav>
+    </header>
+
+    <main style="padding:1.25rem;">
+        @if (!Auth.IsAuthenticated)
+        {
+            <LoginPanel />
+        }
+        else if (_loading)
+        {
+            <p>Loading dashboards...</p>
+        }
+        else
+        {
+            <section>
+                <h2>Dashboards</h2>
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <div class="toast-banner error">@_error</div>
+                }
+
+                <div style="display:flex; gap:.5rem; margin-bottom:1rem;">
+                    <input class="form-control" @bind="_newDashboardName" placeholder="Dashboard name" />
+                    <button type="button" class="btn" @onclick="CreateDashboardAsync">Create</button>
+                </div>
+
+                @if (_dashboards.Count == 0)
+                {
+                    <p>No dashboards are configured.</p>
+                }
+                else
+                {
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem;">
+                        @foreach (var dashboard in _dashboards)
+                        {
+                            <article class="status-pill" style="padding:1rem; display:block;">
+                                <strong>@dashboard.Name</strong>
+                                @if (!string.IsNullOrWhiteSpace(dashboard.Description))
+                                {
+                                    <p>@dashboard.Description</p>
+                                }
+                                <button type="button" class="btn btn-sm" @onclick="() => RefreshDashboardAsync(dashboard.DashboardId)">
+                                    Refresh
+                                </button>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+        }
+    </main>
+</div>
+
+@code {
+    private readonly List<DashboardRecord> _dashboards = [];
+    private bool _loading = true;
+    private string _newDashboardName = "";
+    private string _error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.IsAuthenticated)
+        {
+            await LoadDashboardsAsync();
+        }
+        else
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadDashboardsAsync()
+    {
+        _loading = true;
+        _error = "";
+        try
+        {
+            _dashboards.Clear();
+            _dashboards.AddRange(await InsightsApi.ListDashboardsAsync());
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task CreateDashboardAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newDashboardName))
+        {
+            return;
+        }
+        _error = "";
+        try
+        {
+            var ownerId = Auth.CurrentUser?.Username ?? "anonymous";
+            var dashboard = await InsightsApi.CreateDashboardAsync(new DashboardRecord
+            {
+                Name = _newDashboardName.Trim(),
+                OwnerType = "user",
+                OwnerId = ownerId
+            });
+            _dashboards.Add(dashboard);
+            _newDashboardName = "";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task RefreshDashboardAsync(string dashboardId)
+    {
+        await LoadDashboardsAsync();
+    }
+}

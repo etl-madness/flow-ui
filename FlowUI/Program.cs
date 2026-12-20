@@ -160,6 +160,19 @@ builder.Services.AddScoped<FlowApiClient>(sp =>
     return new FlowApiClient(httpClient, logger);
 });
 
+builder.Services.AddHttpClient("FlowInsights", client =>
+{
+    client.BaseAddress = new Uri(AppConfig.InsightsBaseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromMinutes(5);
+}).ConfigurePrimaryHttpMessageHandler(() => AppConfig.CreateApiHttpMessageHandler());
+builder.Services.AddScoped<FlowInsightsClient>(sp =>
+{
+    var httpFactory = sp.GetRequiredService<IHttpClientFactory>();
+    var httpClient = httpFactory.CreateClient("FlowInsights");
+    var logger = sp.GetRequiredService<ILogger<FlowInsightsClient>>();
+    return new FlowInsightsClient(httpClient, logger);
+});
+
 // Pluggable UI Authentication Providers (API Basic Auth, Windows Integrated, & Windows Credentials)
 builder.Services.AddScoped<IUiAuthProvider, FlowApiPassthroughAuthProvider>();
 builder.Services.AddScoped<IUiAuthProvider, WindowsIntegratedUiAuthProvider>();

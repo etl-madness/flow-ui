@@ -47,6 +47,15 @@ public class AuthServicesTests
         return new FlowApiClient(http, NullLogger<FlowApiClient>.Instance);
     }
 
+    private static FlowInsightsClient CreateInsightsClient()
+    {
+        var http = new HttpClient(new FakeHttpMessageHandler(_ => FakeHttpMessageHandler.JsonResponse("{}")))
+        {
+            BaseAddress = new Uri("http://localhost:8081")
+        };
+        return new FlowInsightsClient(http, NullLogger<FlowInsightsClient>.Instance);
+    }
+
     private static HttpContext CreateNegotiateHttpContext(string principalName) =>
         new DefaultHttpContext
         {
@@ -150,7 +159,7 @@ public class AuthServicesTests
             return responder(req);
         });
 
-        var provider = new FlowApiPassthroughAuthProvider(factory, apiClient);
+        var provider = new FlowApiPassthroughAuthProvider(factory, apiClient, CreateInsightsClient());
 
         Assert.Equal("ApiBasic", provider.ProviderName);
         Assert.NotEmpty(provider.DisplayName);

@@ -15,11 +15,16 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly FlowApiClient _apiClient;
+    private readonly FlowInsightsClient _insightsClient;
 
-    public FlowApiPassthroughAuthProvider(IHttpClientFactory httpClientFactory, FlowApiClient apiClient)
+    public FlowApiPassthroughAuthProvider(
+        IHttpClientFactory httpClientFactory,
+        FlowApiClient apiClient,
+        FlowInsightsClient insightsClient)
     {
         _httpClientFactory = httpClientFactory;
         _apiClient = apiClient;
+        _insightsClient = insightsClient;
     }
 
     public string ProviderName => "ApiBasic";
@@ -63,6 +68,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
                 }
 
                 _apiClient.SetBearerToken(dto.Token);
+                _insightsClient.SetBearerToken(dto.Token);
                 return await BuildAuthenticatedUserResultAsync(dto.AuthenticatedAs, dto.Permission, dto.Groups, ct);
             }
 
@@ -80,6 +86,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
             var rawCreds = $"{username}:{request.Password}";
             var base64Token = Convert.ToBase64String(Encoding.UTF8.GetBytes(rawCreds));
             loginClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Token);
+            _insightsClient.SetBasicAuthCredentials(username, request.Password);
 
             using var response = await loginClient.GetAsync("/api/v1/health", ct);
             if (!response.IsSuccessStatusCode)
