@@ -148,7 +148,20 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddNegotiate();
 builder.Services.AddAuthorization();
 
-// Backend FlowAPI Client (Scoped per Blazor circuit so all components share the logged-in user's Bearer JWT)
+// Circuit-scoped authentication session store shared across FlowApiClient and FlowInsightsClient
+builder.Services.AddScoped<AuthSessionStore>();
+
+// Dedicated refresh client (no FlowAuthHeaderHandler) used by FlowAuthHeaderHandler to call POST /api/v1/auth/refresh
+builder.Services.AddHttpClient("FlowApiRefresh", client =>
+{
+    if (!string.IsNullOrWhiteSpace(AppConfig.ApiBaseUrl))
+    {
+        client.BaseAddress = new Uri(AppConfig.ApiBaseUrl.TrimEnd('/') + "/");
+    }
+    client.Timeout = TimeSpan.FromSeconds(30);
+}).ConfigurePrimaryHttpMessageHandler(() => AppConfig.CreateApiHttpMessageHandler());
+
+// Backend FlowAPI Client (Scoped per Blazor circuit; shares AuthSessionStore + FlowAuthHeaderHandler with FlowInsightsClient)
 builder.Services.AddHttpClient("FlowApi", client =>
 {
     if (!string.IsNullOrWhiteSpace(AppConfig.ApiBaseUrl))
@@ -159,10 +172,26 @@ builder.Services.AddHttpClient("FlowApi", client =>
 }).ConfigurePrimaryHttpMessageHandler(() => AppConfig.CreateApiHttpMessageHandler());
 builder.Services.AddScoped<FlowApiClient>(sp =>
 {
+    var sessionStore = sp.GetRequiredService<AuthSessionStore>();
     var httpFactory = sp.GetRequiredService<IHttpClientFactory>();
-    var httpClient = httpFactory.CreateClient("FlowApi");
+    var handlerFactory = sp.GetRequiredService<IHttpMessageHandlerFactory>();
+    var authHandler = new FlowAuthHeaderHandler(
+        sessionStore,
+        httpFactory,
+        sp.GetService<ILogger<FlowAuthHeaderHandler>>())
+    {
+        InnerHandler = handlerFactory.CreateHandler("FlowApi")
+    };
+    var httpClient = new HttpClient(authHandler, disposeHandler: true)
+    {
+        Timeout = TimeSpan.FromMinutes(5)
+    };
+    if (!string.IsNullOrWhiteSpace(AppConfig.ApiBaseUrl))
+    {
+        httpClient.BaseAddress = new Uri(AppConfig.ApiBaseUrl.TrimEnd('/') + "/");
+    }
     var logger = sp.GetRequiredService<ILogger<FlowApiClient>>();
-    return new FlowApiClient(httpClient, logger);
+    return new FlowApiClient(httpClient, logger, sessionStore);
 });
 
 builder.Services.AddHttpClient("FlowInsights", client =>
@@ -172,10 +201,23 @@ builder.Services.AddHttpClient("FlowInsights", client =>
 }).ConfigurePrimaryHttpMessageHandler(() => AppConfig.CreateInsightsHttpMessageHandler());
 builder.Services.AddScoped<FlowInsightsClient>(sp =>
 {
+    var sessionStore = sp.GetRequiredService<AuthSessionStore>();
     var httpFactory = sp.GetRequiredService<IHttpClientFactory>();
-    var httpClient = httpFactory.CreateClient("FlowInsights");
+    var handlerFactory = sp.GetRequiredService<IHttpMessageHandlerFactory>();
+    var authHandler = new FlowAuthHeaderHandler(
+        sessionStore,
+        httpFactory,
+        sp.GetService<ILogger<FlowAuthHeaderHandler>>())
+    {
+        InnerHandler = handlerFactory.CreateHandler("FlowInsights")
+    };
+    var httpClient = new HttpClient(authHandler, disposeHandler: true)
+    {
+        BaseAddress = new Uri(AppConfig.InsightsBaseUrl.TrimEnd('/') + "/"),
+        Timeout = TimeSpan.FromMinutes(5)
+    };
     var logger = sp.GetRequiredService<ILogger<FlowInsightsClient>>();
-    return new FlowInsightsClient(httpClient, logger);
+    return new FlowInsightsClient(httpClient, logger, sessionStore);
 });
 
 // Pluggable UI Authentication Providers (API Basic Auth, Windows Integrated, & Windows Credentials)

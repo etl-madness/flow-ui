@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using FlowUI.Config;
+using FlowUI.Services.Auth;
 
 namespace FlowUI.Services;
 
@@ -9,15 +10,17 @@ public sealed class FlowInsightsClient
 {
     private readonly HttpClient _http;
     private readonly ILogger<FlowInsightsClient> _logger;
+    private readonly AuthSessionStore? _sessionStore;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    public FlowInsightsClient(HttpClient http, ILogger<FlowInsightsClient> logger)
+    public FlowInsightsClient(HttpClient http, ILogger<FlowInsightsClient> logger, AuthSessionStore? sessionStore = null)
     {
         _http = http;
         _logger = logger;
+        _sessionStore = sessionStore;
         if (_http.BaseAddress is null)
         {
             _http.BaseAddress = new Uri(AppConfig.InsightsBaseUrl.TrimEnd('/') + "/");
@@ -26,13 +29,25 @@ public sealed class FlowInsightsClient
 
     public void SetBasicAuthCredentials(string username, string password)
     {
+        if (_sessionStore is not null)
+        {
+            _http.DefaultRequestHeaders.Authorization = null;
+            _sessionStore.SetBasicAuthCredentials(username, password);
+            return;
+        }
         var raw = $"{username.Trim()}:{password}";
         _http.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(raw)));
     }
 
-    public void SetBearerToken(string? token)
+    public void SetBearerToken(string? token, DateTimeOffset? expiresAt = null)
     {
+        if (_sessionStore is not null)
+        {
+            _http.DefaultRequestHeaders.Authorization = null;
+            _sessionStore.SetBearerToken(token, expiresAt);
+            return;
+        }
         if (string.IsNullOrWhiteSpace(token))
         {
             _http.DefaultRequestHeaders.Authorization = null;

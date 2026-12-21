@@ -1,5 +1,6 @@
 @page "/insights"
 @page "/dashboard"
+@implements IDisposable
 @inject FlowInsightsClient InsightsApi
 @inject IAuthenticationService Auth
 
@@ -80,7 +81,12 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (Auth.IsAuthenticated)
+        Auth.OnAuthStateChanged += HandleAuthStateChanged;
+        if (!Auth.IsAuthenticated)
+        {
+            await Auth.TryAutoLoginAsync();
+        }
+        if (Auth.IsAuthenticated && Auth.IsInsightsViewer)
         {
             await LoadDashboardsAsync();
         }
@@ -88,6 +94,29 @@
         {
             _loading = false;
         }
+    }
+
+    private void HandleAuthStateChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (Auth.IsAuthenticated && Auth.IsInsightsViewer)
+            {
+                await LoadDashboardsAsync();
+            }
+            else
+            {
+                _dashboards.Clear();
+                _error = "";
+                _loading = false;
+            }
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        Auth.OnAuthStateChanged -= HandleAuthStateChanged;
     }
 
     private async Task LoadDashboardsAsync()

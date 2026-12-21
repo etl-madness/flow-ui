@@ -21,12 +21,19 @@ namespace FlowUI.Services.Auth;
 public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
 {
     protected readonly FlowApiClient _apiClient;
-    protected readonly FlowInsightsClient _insightsClient;
+    protected readonly FlowInsightsClient? _insightsClient;
     protected readonly IHttpContextAccessor _httpContextAccessor;
 
     public WindowsIntegratedUiAuthProvider(
         FlowApiClient apiClient,
-        FlowInsightsClient insightsClient,
+        IHttpContextAccessor httpContextAccessor)
+        : this(apiClient, null, httpContextAccessor)
+    {
+    }
+
+    public WindowsIntegratedUiAuthProvider(
+        FlowApiClient apiClient,
+        FlowInsightsClient? insightsClient,
         IHttpContextAccessor httpContextAccessor)
     {
         _apiClient = apiClient;
@@ -72,7 +79,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
             if (!loginOk || tokenDto is null)
             {
                 _apiClient.ClearAuth();
-                _insightsClient.SetBearerToken(null);
+                _insightsClient?.SetBearerToken(null);
                 return AuthResult.Fail(loginErr ?? "Active Directory authentication failed at FlowAPI.", ProviderName);
             }
 
@@ -124,7 +131,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
         if (!ssoOk || ssoDto is null)
         {
             _apiClient.ClearAuth();
-            _insightsClient.SetBearerToken(null);
+            _insightsClient?.SetBearerToken(null);
             return AuthResult.Fail(ssoErr ?? "FlowAPI rejected the Windows SSO assertion.", ProviderName);
         }
 
@@ -134,7 +141,10 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
     private async Task<AuthResult> BuildMappedUserResultAsync(ApiAuthTokenResponseDto dto, CancellationToken ct)
     {
         // Both the AD-credentials path and the Negotiate SSO path end here; share the FlowAPI session JWT with Insights.
-        _insightsClient.SetBearerToken(dto.Token);
+        DateTimeOffset? expiresAt = dto.ExpiresAt.HasValue
+            ? new DateTimeOffset(DateTime.SpecifyKind(dto.ExpiresAt.Value, DateTimeKind.Utc))
+            : null;
+        _insightsClient?.SetBearerToken(dto.Token, expiresAt);
 
         var perm = string.IsNullOrWhiteSpace(dto.Permission) ? "scoped" : dto.Permission;
         var mappedUser = FlowApiClient.MapApiPermissionToUser(
@@ -366,7 +376,14 @@ public sealed class WindowsCredentialsUiAuthProvider : WindowsIntegratedUiAuthPr
 {
     public WindowsCredentialsUiAuthProvider(
         FlowApiClient apiClient,
-        FlowInsightsClient insightsClient,
+        IHttpContextAccessor httpContextAccessor)
+        : base(apiClient, null, httpContextAccessor)
+    {
+    }
+
+    public WindowsCredentialsUiAuthProvider(
+        FlowApiClient apiClient,
+        FlowInsightsClient? insightsClient,
         IHttpContextAccessor httpContextAccessor)
         : base(apiClient, insightsClient, httpContextAccessor)
     {
