@@ -60,6 +60,16 @@ public interface IAuthenticationService
     {
         get;
     }
+    /// <summary>Authenticated user holds the Flow Insights "insights_viewer" role (or higher).</summary>
+    bool IsInsightsViewer
+    {
+        get;
+    }
+    /// <summary>Authenticated user holds the Flow Insights "insights_admin" role (FlowAPI "all").</summary>
+    bool IsInsightsAdmin
+    {
+        get;
+    }
 
     event Action? OnAuthStateChanged;
 

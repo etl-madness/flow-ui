@@ -49,6 +49,11 @@ if (args.Any(a => a is "--help" or "-h" or "-?"))
           FLOW_API_PORT           FlowAPI port (used with FLOW_API_HOST)
           FLOW_API_CA_CERT_PATH   Optional PEM CA bundle for FlowAPI TLS verification
           FLOW_API_CLIENT_CERT_PATH Optional client certificate (.pfx or .pem) for FlowAPI mTLS
+          FLOW_INSIGHTS_API_URL   FlowInsights base URL (default: http://localhost:8081)
+          FLOW_INSIGHTS_CA_CERT_PATH  Optional PEM CA bundle for FlowInsights TLS verification
+          FLOW_INSIGHTS_CLIENT_CERT_PATH Optional client certificate (.pfx or .pem) for FlowInsights mTLS
+          FLOW_INSIGHTS_CLIENT_KEY_PATH  PEM private key for FLOW_INSIGHTS_CLIENT_CERT_PATH
+          FLOW_INSIGHTS_CLIENT_CERT_PASSWORD Password for the .pfx or encrypted PEM key
           FLOW_UI_PORT            UI listen port (ignored if ASPNETCORE_URLS is set)
           FLOW_UI_SCHEME          UI scheme when using FLOW_UI_PORT (https or http)
           FLOW_UI_HOST            UI bind host when using FLOW_UI_PORT (default: localhost, 0.0.0.0 in containers)
@@ -164,7 +169,7 @@ builder.Services.AddHttpClient("FlowInsights", client =>
 {
     client.BaseAddress = new Uri(AppConfig.InsightsBaseUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromMinutes(5);
-}).ConfigurePrimaryHttpMessageHandler(() => AppConfig.CreateApiHttpMessageHandler());
+}).ConfigurePrimaryHttpMessageHandler(() => AppConfig.CreateInsightsHttpMessageHandler());
 builder.Services.AddScoped<FlowInsightsClient>(sp =>
 {
     var httpFactory = sp.GetRequiredService<IHttpClientFactory>();

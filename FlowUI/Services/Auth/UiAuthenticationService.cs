@@ -13,13 +13,18 @@ public sealed class UiAuthenticationService : AuthenticationStateProvider, IAuth
 {
     private readonly List<IUiAuthProvider> _providers;
     private readonly FlowApiClient _apiClient;
+    private readonly FlowInsightsClient _insightsClient;
     private IUiAuthProvider _activeProvider;
     private AppUser? _currentUser;
 
-    public UiAuthenticationService(IEnumerable<IUiAuthProvider> providers, FlowApiClient apiClient)
+    public UiAuthenticationService(
+        IEnumerable<IUiAuthProvider> providers,
+        FlowApiClient apiClient,
+        FlowInsightsClient insightsClient)
     {
         _providers = providers.ToList();
         _apiClient = apiClient;
+        _insightsClient = insightsClient;
 
         if (_providers.Count == 0)
         {
@@ -44,6 +49,8 @@ public sealed class UiAuthenticationService : AuthenticationStateProvider, IAuth
     public bool CanDelete => IsAuthenticated && Permissions.CanDelete;
     public bool CanExecute => IsAuthenticated && Permissions.CanExecute;
     public bool IsAdmin => IsAuthenticated && Permissions.IsAdmin;
+    public bool IsInsightsViewer => IsAuthenticated && Permissions.IsInsightsViewer;
+    public bool IsInsightsAdmin => IsAuthenticated && Permissions.IsInsightsAdmin;
 
     public event Action? OnAuthStateChanged;
 
@@ -117,6 +124,8 @@ public sealed class UiAuthenticationService : AuthenticationStateProvider, IAuth
     public async Task LogoutAsync(CancellationToken ct = default)
     {
         _currentUser = null;
+        // Drop the Insights Bearer/Basic credentials first so they are cleared even if the API logout call throws.
+        _insightsClient.SetBearerToken(null);
         await _apiClient.LogoutFromApiAsync(ct);
         NotifyStateChanged();
     }
@@ -211,7 +220,8 @@ public sealed class UiAuthenticationService : AuthenticationStateProvider, IAuth
             new("can_update", perms.CanUpdate.ToString()),
             new("can_delete", perms.CanDelete.ToString()),
             new("can_execute", perms.CanExecute.ToString()),
-            new("is_admin", perms.IsAdmin.ToString())
+            new("is_admin", perms.IsAdmin.ToString()),
+            new("insights_role", perms.InsightsRole)
         };
 
         if (perms.IsAdmin)
