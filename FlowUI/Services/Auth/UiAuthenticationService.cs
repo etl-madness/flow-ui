@@ -13,14 +13,14 @@ public sealed class UiAuthenticationService : AuthenticationStateProvider, IAuth
 {
     private readonly List<IUiAuthProvider> _providers;
     private readonly FlowApiClient _apiClient;
-    private readonly FlowInsightsClient _insightsClient;
+    private readonly FlowInsightsClient? _insightsClient;
     private IUiAuthProvider _activeProvider;
     private AppUser? _currentUser;
 
     public UiAuthenticationService(
         IEnumerable<IUiAuthProvider> providers,
         FlowApiClient apiClient,
-        FlowInsightsClient insightsClient)
+        FlowInsightsClient? insightsClient = null)
     {
         _providers = providers.ToList();
         _apiClient = apiClient;
@@ -125,7 +125,7 @@ public sealed class UiAuthenticationService : AuthenticationStateProvider, IAuth
     {
         _currentUser = null;
         // Drop the Insights Bearer/Basic credentials first so they are cleared even if the API logout call throws.
-        _insightsClient.SetBearerToken(null);
+        _insightsClient?.SetBearerToken(null);
         await _apiClient.LogoutFromApiAsync(ct);
         NotifyStateChanged();
     }

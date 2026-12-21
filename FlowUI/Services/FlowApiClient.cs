@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FlowUI.Config;
 using FlowUI.Models;
+using FlowUI.Services.Auth;
 
 namespace FlowUI.Services;
 
@@ -17,6 +18,7 @@ public sealed class FlowApiClient
 {
     private readonly HttpClient _http;
     private readonly ILogger<FlowApiClient> _logger;
+    private readonly AuthSessionStore? _sessionStore;
     private static readonly JsonSerializerOptions JsonOpts = CreateJsonOptions();
 
     private const string HeaderSecureKey = "X-Flow-Secure-Key";
@@ -113,8 +115,8 @@ public sealed class FlowApiClient
             writer.WriteNumberValue(value);
     }
 
-    public FlowApiClient(HttpClient http, ILogger<FlowApiClient> logger)
-        : this(http, logger, AppConfig.ApiBaseUrl, AppConfig.AuthMode, AppConfig.ApiBasicAuthToken)
+    public FlowApiClient(HttpClient http, ILogger<FlowApiClient> logger, AuthSessionStore? sessionStore = null)
+        : this(http, logger, AppConfig.ApiBaseUrl, AppConfig.AuthMode, AppConfig.ApiBasicAuthToken, sessionStore)
     {
     }
 
@@ -123,10 +125,12 @@ public sealed class FlowApiClient
         ILogger<FlowApiClient> logger,
         string? apiBaseUrl,
         string? authMode,
-        string? apiBasicAuthToken)
+        string? apiBasicAuthToken,
+        AuthSessionStore? sessionStore = null)
     {
         _http = http;
         _logger = logger;
+        _sessionStore = sessionStore;
 
         if (_http.BaseAddress is null && !string.IsNullOrWhiteSpace(apiBaseUrl))
         {
@@ -139,8 +143,7 @@ public sealed class FlowApiClient
         {
             if (!string.IsNullOrWhiteSpace(apiBasicAuthToken))
             {
-                _http.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Basic", apiBasicAuthToken);
+                SetBasicAuthToken(apiBasicAuthToken);
             }
         }
     }
@@ -179,6 +182,12 @@ public sealed class FlowApiClient
     /// </summary>
     public void SetBasicAuthToken(string? base64Token)
     {
+        if (_sessionStore is not null)
+        {
+            _http.DefaultRequestHeaders.Authorization = null;
+            _sessionStore.SetBasicAuthToken(base64Token);
+            return;
+        }
         if (!string.IsNullOrWhiteSpace(base64Token))
         {
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Token.Trim());
@@ -192,8 +201,14 @@ public sealed class FlowApiClient
     /// <summary>
     /// Configures the scoped HttpClient to authenticate against FlowAPI using a signed session Bearer JWT.
     /// </summary>
-    public void SetBearerToken(string? bearerToken)
+    public void SetBearerToken(string? bearerToken, DateTimeOffset? expiresAt = null)
     {
+        if (_sessionStore is not null)
+        {
+            _http.DefaultRequestHeaders.Authorization = null;
+            _sessionStore.SetBearerToken(bearerToken, expiresAt);
+            return;
+        }
         if (!string.IsNullOrWhiteSpace(bearerToken))
         {
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken.Trim());
@@ -210,6 +225,7 @@ public sealed class FlowApiClient
     public void ClearAuth()
     {
         _http.DefaultRequestHeaders.Authorization = null;
+        _sessionStore?.Clear();
     }
 
     /// <summary>
@@ -247,7 +263,10 @@ public sealed class FlowApiClient
                 return (false, null, resp.StatusCode, "Invalid token response returned by FlowAPI.");
             }
 
-            SetBearerToken(dto.Token);
+            DateTimeOffset? expiresAt = dto.ExpiresAt.HasValue
+                ? new DateTimeOffset(DateTime.SpecifyKind(dto.ExpiresAt.Value, DateTimeKind.Utc))
+                : null;
+            SetBearerToken(dto.Token, expiresAt);
             return (true, dto, resp.StatusCode, null);
         }
         catch (Exception ex)
@@ -283,7 +302,10 @@ public sealed class FlowApiClient
                 return (false, null, "Invalid SSO token response returned by FlowAPI.");
             }
 
-            SetBearerToken(dto.Token);
+            DateTimeOffset? expiresAt = dto.ExpiresAt.HasValue
+                ? new DateTimeOffset(DateTime.SpecifyKind(dto.ExpiresAt.Value, DateTimeKind.Utc))
+                : null;
+            SetBearerToken(dto.Token, expiresAt);
             return (true, dto, null);
         }
         catch (Exception ex)
@@ -299,7 +321,7 @@ public sealed class FlowApiClient
     {
         try
         {
-            if (_http.DefaultRequestHeaders.Authorization is { Scheme: "Bearer" })
+            if (_sessionStore?.HasBearerToken == true || _http.DefaultRequestHeaders.Authorization is { Scheme: "Bearer" })
             {
                 using var content = new StringContent("{}", Encoding.UTF8, "application/json");
                 using var _ = await _http.PostAsync("/api/v1/auth/logout", content, ct);

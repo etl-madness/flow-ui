@@ -15,12 +15,12 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly FlowApiClient _apiClient;
-    private readonly FlowInsightsClient _insightsClient;
+    private readonly FlowInsightsClient? _insightsClient;
 
     public FlowApiPassthroughAuthProvider(
         IHttpClientFactory httpClientFactory,
         FlowApiClient apiClient,
-        FlowInsightsClient insightsClient)
+        FlowInsightsClient? insightsClient = null)
     {
         _httpClientFactory = httpClientFactory;
         _apiClient = apiClient;
@@ -67,8 +67,11 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
                     return AuthResult.Fail("Invalid username or password rejected by FlowAPI.", ProviderName);
                 }
 
-                _apiClient.SetBearerToken(dto.Token);
-                _insightsClient.SetBearerToken(dto.Token);
+                DateTimeOffset? expiresAt = dto.ExpiresAt.HasValue
+                    ? new DateTimeOffset(DateTime.SpecifyKind(dto.ExpiresAt.Value, DateTimeKind.Utc))
+                    : null;
+                _apiClient.SetBearerToken(dto.Token, expiresAt);
+                _insightsClient?.SetBearerToken(dto.Token, expiresAt);
                 return await BuildAuthenticatedUserResultAsync(dto.AuthenticatedAs, dto.Permission, dto.Groups, ct);
             }
 
@@ -131,7 +134,7 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
 
             // Only propagate credentials to Insights once FlowAPI has accepted them (avoids stale creds on failed login).
             _apiClient.SetBasicAuthToken(base64Token);
-            _insightsClient.SetBasicAuthCredentials(username, request.Password);
+            _insightsClient?.SetBasicAuthCredentials(username, request.Password);
             return await BuildAuthenticatedUserResultAsync(authenticatedAs, apiPerm, healthGroups, ct);
         }
         catch (Exception ex)
