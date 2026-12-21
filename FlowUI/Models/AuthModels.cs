@@ -38,6 +38,27 @@ public abstract class PermissionFlagsBase
     {
         get; set;
     }
+
+    /// <summary>
+    /// Flow Insights reporting role "insights_viewer": may view dashboards.
+    /// Reporting access is tracked separately from FlowAPI pipeline CRUD permissions.
+    /// </summary>
+    public bool IsInsightsViewer
+    {
+        get; set;
+    }
+
+    /// <summary>
+    /// Flow Insights reporting role "insights_admin": may create/update/delete dashboards.
+    /// Granted only when the authenticated FlowAPI permission is "all" (admin).
+    /// </summary>
+    public bool IsInsightsAdmin
+    {
+        get; set;
+    }
+
+    public string InsightsRole =>
+        IsInsightsAdmin ? "insights_admin" : IsInsightsViewer ? "insights_viewer" : "none";
 }
 
 /// <summary>
@@ -55,7 +76,9 @@ public sealed class CrudPermissions : PermissionFlagsBase
         IsAdmin = true,
         CanWriteTemplates = true,
         CanViewAllTemplates = true,
-        CanManageAllTemplates = true
+        CanManageAllTemplates = true,
+        IsInsightsViewer = true,
+        IsInsightsAdmin = true
     };
 
     public static CrudPermissions ReadOnly() => new()
@@ -65,7 +88,8 @@ public sealed class CrudPermissions : PermissionFlagsBase
         CanUpdate = false,
         CanDelete = false,
         CanExecute = false,
-        IsAdmin = false
+        IsAdmin = false,
+        IsInsightsViewer = true
     };
 
     public string ToSummaryBadge()
@@ -112,7 +136,9 @@ public sealed class AppUser : PermissionFlagsBase
         IsAdmin = IsAdmin,
         CanWriteTemplates = IsAdmin || CanWriteTemplates || CanCreate || CanUpdate,
         CanViewAllTemplates = IsAdmin || CanViewAllTemplates || CanManageAllTemplates,
-        CanManageAllTemplates = IsAdmin || CanManageAllTemplates
+        CanManageAllTemplates = IsAdmin || CanManageAllTemplates,
+        IsInsightsAdmin = IsInsightsAdmin,
+        IsInsightsViewer = IsInsightsAdmin || IsInsightsViewer
     };
 }
 

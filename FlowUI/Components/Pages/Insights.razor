@@ -20,6 +20,10 @@
         {
             <LoginPanel />
         }
+        else if (!Auth.IsInsightsViewer)
+        {
+            <div class="toast-banner error">Your account does not have Flow Insights access (insights_viewer or insights_admin required).</div>
+        }
         else if (_loading)
         {
             <p>Loading dashboards...</p>
@@ -33,10 +37,13 @@
                     <div class="toast-banner error">@_error</div>
                 }
 
-                <div style="display:flex; gap:.5rem; margin-bottom:1rem;">
-                    <input class="form-control" @bind="_newDashboardName" placeholder="Dashboard name" />
-                    <button type="button" class="btn" @onclick="CreateDashboardAsync">Create</button>
-                </div>
+                @if (Auth.IsInsightsAdmin)
+                {
+                    <div style="display:flex; gap:.5rem; margin-bottom:1rem;">
+                        <input class="form-control" @bind="_newDashboardName" placeholder="Dashboard name" />
+                        <button type="button" class="btn" @onclick="CreateDashboardAsync">Create</button>
+                    </div>
+                }
 
                 @if (_dashboards.Count == 0)
                 {
@@ -104,7 +111,7 @@
 
     private async Task CreateDashboardAsync()
     {
-        if (string.IsNullOrWhiteSpace(_newDashboardName))
+        if (!Auth.IsInsightsAdmin || string.IsNullOrWhiteSpace(_newDashboardName))
         {
             return;
         }

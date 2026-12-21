@@ -399,6 +399,9 @@ public sealed class FlowApiClient
             CanViewAllTemplates = canViewAllTemplates,
             CanManageAllTemplates = canManageAllTemplates,
             IsAdmin = isAdmin,
+            // Reporting roles: FlowAPI "all" maps to insights_admin; any other active API user is insights_viewer.
+            IsInsightsAdmin = isAdmin,
+            IsInsightsViewer = isActive,
             IsActive = isActive,
             Description = string.IsNullOrWhiteSpace(description)
                 ? $"FlowAPI user ({perm})"

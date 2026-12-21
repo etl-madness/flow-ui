@@ -21,11 +21,16 @@ namespace FlowUI.Services.Auth;
 public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
 {
     protected readonly FlowApiClient _apiClient;
+    protected readonly FlowInsightsClient _insightsClient;
     protected readonly IHttpContextAccessor _httpContextAccessor;
 
-    public WindowsIntegratedUiAuthProvider(FlowApiClient apiClient, IHttpContextAccessor httpContextAccessor)
+    public WindowsIntegratedUiAuthProvider(
+        FlowApiClient apiClient,
+        FlowInsightsClient insightsClient,
+        IHttpContextAccessor httpContextAccessor)
     {
         _apiClient = apiClient;
+        _insightsClient = insightsClient;
         _httpContextAccessor = httpContextAccessor;
     }
 
@@ -67,6 +72,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
             if (!loginOk || tokenDto is null)
             {
                 _apiClient.ClearAuth();
+                _insightsClient.SetBearerToken(null);
                 return AuthResult.Fail(loginErr ?? "Active Directory authentication failed at FlowAPI.", ProviderName);
             }
 
@@ -118,6 +124,7 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
         if (!ssoOk || ssoDto is null)
         {
             _apiClient.ClearAuth();
+            _insightsClient.SetBearerToken(null);
             return AuthResult.Fail(ssoErr ?? "FlowAPI rejected the Windows SSO assertion.", ProviderName);
         }
 
@@ -126,6 +133,9 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
 
     private async Task<AuthResult> BuildMappedUserResultAsync(ApiAuthTokenResponseDto dto, CancellationToken ct)
     {
+        // Both the AD-credentials path and the Negotiate SSO path end here; share the FlowAPI session JWT with Insights.
+        _insightsClient.SetBearerToken(dto.Token);
+
         var perm = string.IsNullOrWhiteSpace(dto.Permission) ? "scoped" : dto.Permission;
         var mappedUser = FlowApiClient.MapApiPermissionToUser(
             dto.AuthenticatedAs,
@@ -354,8 +364,11 @@ public class WindowsIntegratedUiAuthProvider : IUiAuthProvider
 /// </summary>
 public sealed class WindowsCredentialsUiAuthProvider : WindowsIntegratedUiAuthProvider
 {
-    public WindowsCredentialsUiAuthProvider(FlowApiClient apiClient, IHttpContextAccessor httpContextAccessor)
-        : base(apiClient, httpContextAccessor)
+    public WindowsCredentialsUiAuthProvider(
+        FlowApiClient apiClient,
+        FlowInsightsClient insightsClient,
+        IHttpContextAccessor httpContextAccessor)
+        : base(apiClient, insightsClient, httpContextAccessor)
     {
     }
 

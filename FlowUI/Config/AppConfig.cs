@@ -44,6 +44,10 @@ public static class AppConfig
     public const string EnvApiClientCertPath = "FLOW_API_CLIENT_CERT_PATH";
     public const string EnvApiClientKeyPath = "FLOW_API_CLIENT_KEY_PATH";
     public const string EnvApiClientCertPassword = "FLOW_API_CLIENT_CERT_PASSWORD";
+    public const string EnvInsightsCaCertPath = "FLOW_INSIGHTS_CA_CERT_PATH";
+    public const string EnvInsightsClientCertPath = "FLOW_INSIGHTS_CLIENT_CERT_PATH";
+    public const string EnvInsightsClientKeyPath = "FLOW_INSIGHTS_CLIENT_KEY_PATH";
+    public const string EnvInsightsClientCertPassword = "FLOW_INSIGHTS_CLIENT_CERT_PASSWORD";
     public const string EnvUiSsoPrivateKey = "FLOW_UI_SSO_PRIVATE_KEY";
     public const string EnvUiSsoPrivateKeyFile = "FLOW_UI_SSO_PRIVATE_KEY_FILE";
     public const string EnvUiSsoKeyId = "FLOW_UI_SSO_KEY_ID";
@@ -120,22 +124,45 @@ public static class AppConfig
     /// Creates an HttpMessageHandler configured with TLS 1.2+, optional custom Root/Intermediate CA validation
     /// (FLOW_API_CA_CERT_PATH), and optional mTLS client certificate authentication (FLOW_API_CLIENT_CERT_PATH).
     /// </summary>
-    public static SocketsHttpHandler CreateApiHttpMessageHandler()
+    public static SocketsHttpHandler CreateApiHttpMessageHandler() =>
+        CreateHttpMessageHandler(
+            EnvApiCaCertPath,
+            EnvApiClientCertPath,
+            EnvApiClientKeyPath,
+            EnvApiClientCertPassword);
+
+    /// <summary>
+    /// Creates an HttpMessageHandler for the FlowInsights HttpClient using only the Insights-specific settings:
+    /// FLOW_INSIGHTS_CA_CERT_PATH (trusted CA bundle) and FLOW_INSIGHTS_CLIENT_CERT_PATH / _KEY_PATH / _PASSWORD
+    /// (mTLS client certificate). Deliberately does NOT fall back to the FLOW_API_* certificates.
+    /// </summary>
+    public static SocketsHttpHandler CreateInsightsHttpMessageHandler() =>
+        CreateHttpMessageHandler(
+            EnvInsightsCaCertPath,
+            EnvInsightsClientCertPath,
+            EnvInsightsClientKeyPath,
+            EnvInsightsClientCertPassword);
+
+    private static SocketsHttpHandler CreateHttpMessageHandler(
+        string envCaCertPath,
+        string envClientCertPath,
+        string envClientKeyPath,
+        string envClientCertPassword)
     {
         var handler = new SocketsHttpHandler();
         handler.SslOptions.EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13;
 
-        var clientCertPath = Environment.GetEnvironmentVariable(EnvApiClientCertPath)?.Trim();
+        var clientCertPath = Environment.GetEnvironmentVariable(envClientCertPath)?.Trim();
         if (!string.IsNullOrEmpty(clientCertPath))
         {
-            var clientKeyPath = Environment.GetEnvironmentVariable(EnvApiClientKeyPath)?.Trim();
-            var clientCertPw = Environment.GetEnvironmentVariable(EnvApiClientCertPassword);
+            var clientKeyPath = Environment.GetEnvironmentVariable(envClientKeyPath)?.Trim();
+            var clientCertPw = Environment.GetEnvironmentVariable(envClientCertPassword);
             var clientCert = LoadCertificate(clientCertPath, clientKeyPath, clientCertPw);
 
             handler.SslOptions.ClientCertificates = new X509CertificateCollection { clientCert };
         }
 
-        var caCertPath = Environment.GetEnvironmentVariable(EnvApiCaCertPath)?.Trim();
+        var caCertPath = Environment.GetEnvironmentVariable(envCaCertPath)?.Trim();
         if (!string.IsNullOrEmpty(caCertPath))
         {
             var trustStore = new X509Certificate2Collection();

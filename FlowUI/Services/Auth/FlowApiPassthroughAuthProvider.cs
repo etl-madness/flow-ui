@@ -86,8 +86,6 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
             var rawCreds = $"{username}:{request.Password}";
             var base64Token = Convert.ToBase64String(Encoding.UTF8.GetBytes(rawCreds));
             loginClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64Token);
-            _insightsClient.SetBasicAuthCredentials(username, request.Password);
-
             using var response = await loginClient.GetAsync("/api/v1/health", ct);
             if (!response.IsSuccessStatusCode)
             {
@@ -131,7 +129,9 @@ public sealed class FlowApiPassthroughAuthProvider : IUiAuthProvider
                 return AuthResult.Fail("Invalid username or password rejected by FlowAPI.", ProviderName);
             }
 
+            // Only propagate credentials to Insights once FlowAPI has accepted them (avoids stale creds on failed login).
             _apiClient.SetBasicAuthToken(base64Token);
+            _insightsClient.SetBasicAuthCredentials(username, request.Password);
             return await BuildAuthenticatedUserResultAsync(authenticatedAs, apiPerm, healthGroups, ct);
         }
         catch (Exception ex)
